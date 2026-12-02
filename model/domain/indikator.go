@@ -43,6 +43,8 @@ type Indikator struct {
 	DefinisiOperasional sql.NullString
 	KodeIndikator       string
 	IsHide              bool
+	TipeRealisasi       sql.NullString
+	JenisRealisasi      sql.NullString
 }
 type IndikatorPemda struct {
 	Id                  int
@@ -57,4 +59,6 @@ type IndikatorPemda struct {
 	IsActive            bool
 	Jenis               string
 	DefinisiOperasional sql.NullString
+	TipeRealisasi       string
+	JenisRealisasi      string
 }

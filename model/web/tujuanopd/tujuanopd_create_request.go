@@ -18,6 +18,8 @@ type IndikatorCreateRequest struct {
 	SumberData          string                `json:"sumber_data"`
 	Jenis               string                `json:"jenis"`
 	DefinisiOperasional string                `json:"definisi_operasional"`
+	TipeRealisasi       string                `json:"tipe_realisasi"`
+	JenisRealisasi      string                `json:"jenis_realisasi"`
 	Target              []TargetCreateRequest `json:"target"`
 }
 
@@ -34,6 +36,8 @@ type IndikatorUpsertRequest struct {
 	DefinisiOperasional string                `json:"definisi_operasional"`
 	RumusPerhitungan    string                `json:"rumus_perhitungan"`
 	SumberData          string                `json:"sumber_data"`
+	TipeRealisasi       string                `json:"tipe_realisasi"`
+	JenisRealisasi      string                `json:"jenis_realisasi"`
 	Target              []TargetUpsertRequest `json:"target"`
 }
 type TargetUpsertRequest struct {

@@ -30,6 +30,8 @@ type IndikatorResponse struct {
 	Jenis               string `json:"jenis"`
 	DefinisiOperasional string `json:"definisi_operasional"`
 	SumberJenis         string `json:"sumber_jenis,omitempty"`
+	TipeRealisasi       string `json:"tipe_realisasi"`
+	JenisRealisasi      string `json:"jenis_realisasi"`
 
 	// Diisi untuk renstra / ranwal (single-slot)
 	Target []TargetResponse `json:"target,omitempty"`
