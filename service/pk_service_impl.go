@@ -1261,11 +1261,12 @@ func (service *PkServiceImpl) FindPkPenetapan(
 		}
 	}
 
-	if len(levels) != 1 {
-		return nil, &helper.BusinessError{
-			Message: "pegawai memiliki PK pada lebih dari satu level",
-		}
-	}
+	// idk why ada ini
+	// if len(levels) != 1 {
+	// 	return nil, &helper.BusinessError{
+	// 		Message: "pegawai memiliki PK pada lebih dari satu level",
+	// 	}
+	// }
 	// end validate
 	idRekins := make([]string, 0, len(pks))
 	idSasaranOpds := make([]int, 0)
@@ -1499,11 +1500,12 @@ func (service *PkServiceImpl) FindPkPenetapanRenja(
 		}
 	}
 
-	if len(levels) != 1 {
-		return nil, &helper.BusinessError{
-			Message: "pegawai memiliki PK pada lebih dari satu level",
-		}
-	}
+	// idk why ada ini
+	// if len(levels) != 1 {
+	// 	return nil, &helper.BusinessError{
+	// 		Message: "pegawai memiliki PK pada lebih dari satu level",
+	// 	}
+	// }
 
 	var levelPk int
 	for level := range levels {
