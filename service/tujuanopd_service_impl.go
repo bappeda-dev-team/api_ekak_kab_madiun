@@ -455,27 +455,6 @@ func (service *TujuanOpdServiceImpl) FindTujuanOpdOnlyName(ctx context.Context, 
 			continue
 		}
 
-		// var indikatorResponses []tujuanopd.IndikatorResponse
-		// for _, indikator := range tujuan.Indikator {
-		// 	var targetResponses []tujuanopd.TargetResponse
-		// 	for _, target := range indikator.Target {
-		// 		if target.Id != "" { // Hanya tambahkan target yang valid
-		// 			targetResponses = append(targetResponses, tujuanopd.TargetResponse{
-		// 				Id:              target.Id,
-		// 				IndikatorId:     target.IndikatorId,
-		// 				TargetIndikator: target.Target,
-		// 				SatuanIndikator: target.Satuan,
-		// 			})
-		// 		}
-		// 	}
-
-		// 	indikatorResponses = append(indikatorResponses, tujuanopd.IndikatorResponse{
-		// 		Id:            indikator.Id,
-		// 		NamaIndikator: indikator.Indikator,
-		// 		Target:        targetResponses,
-		// 	})
-		// }
-
 		tujuanResponse := tujuanopd.TujuanOpdResponse{
 			Id:               tujuan.Id,
 			KodeBidangUrusan: tujuan.KodeBidangUrusan,

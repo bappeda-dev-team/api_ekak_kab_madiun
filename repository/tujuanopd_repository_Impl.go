@@ -694,8 +694,6 @@ func (repository *TujuanOpdRepositoryImpl) FindAllByPeriod(
             COALESCE(im.sumber_data, '')               AS sumber_data,
             COALESCE(im.definisi_operasional, '')      AS definisi_operasional,
             COALESCE(im.jenis, '')                     AS indikator_jenis,
-            COALESCE(im.tipe_realisasi, '')            AS tipe_realisasi,
-            COALESCE(im.jenis_realisasi, '')           AS jenis_realisasi,
             tg.id                                      AS target_id,
             tg.target                                  AS target_value,
             tg.satuan,
@@ -736,8 +734,6 @@ func (repository *TujuanOpdRepositoryImpl) FindAllByPeriod(
 			sumberData          sql.NullString
 			definisiOperasional sql.NullString // NEW
 			indikatorJenis      sql.NullString // im.jenis
-			tipeRealisasi       sql.NullString // NEW
-			jenisRealisasi      sql.NullString // NEW
 			targetId            sql.NullString
 			targetValue         sql.NullString
 			satuan              sql.NullString
@@ -758,8 +754,6 @@ func (repository *TujuanOpdRepositoryImpl) FindAllByPeriod(
 			&sumberData,
 			&definisiOperasional, // NEW
 			&indikatorJenis,
-			&tipeRealisasi,
-			&jenisRealisasi,
 			&targetId,
 			&targetValue,
 			&satuan,
@@ -793,8 +787,6 @@ func (repository *TujuanOpdRepositoryImpl) FindAllByPeriod(
 					SumberData:          sumberData,
 					DefinisiOperasional: definisiOperasional, // NEW
 					Jenis:               indikatorJenis.String,
-					TipeRealisasi:       tipeRealisasi,
-					JenisRealisasi:      jenisRealisasi,
 					TujuanOpdId:         tujuanId,
 					Target:              []domain.Target{},
 				})
