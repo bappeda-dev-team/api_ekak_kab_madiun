@@ -703,6 +703,24 @@ var arahKebijakanSet = wire.NewSet(
 	),
 )
 
+var targetProgramKegiatanSet = wire.NewSet(
+	repository.NewTargetProgramKegiatanRepositoryImpl,
+	wire.Bind(
+		new(repository.TargetProgramKegiatanRepository),
+		new(*repository.TargetProgramKegiatanRepositoryImpl),
+	),
+	service.NewTargetProgramKegiatanServiceImpl,
+	wire.Bind(
+		new(service.TargetProgramKegiatanService),
+		new(*service.TargetProgramKegiatanServiceImpl),
+	),
+	controller.NewTargetProgramKegiatanControllerImpl,
+	wire.Bind(
+		new(controller.TargetProgramKegiatanController),
+		new(*controller.TargetProgramKegiatanControllerImpl),
+	),
+)
+
 func ProvideHTTPClient() *http.Client {
 	return &http.Client{
 		Timeout: 30 * time.Second,
@@ -793,6 +811,7 @@ func InitializeServer() *http.Server {
 		inovasiRekinSet,
 		nspkOpdSet,
 		arahKebijakanSet,
+		targetProgramKegiatanSet,
 		httpClientSet,
 		app.NewRouter,
 		wire.Bind(new(http.Handler), new(*httprouter.Router)),

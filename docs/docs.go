@@ -726,6 +726,55 @@ const docTemplate = `{
                 }
             }
         },
+        "/kegiatan/findall/v2": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengambil semua kegiatan dari master beserta indikator dari tb_master_indikator_program_kegiatan (match kode = kode_kegiatan). Tanpa target; data indikator di-inject via database.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Kegiatan"
+                ],
+                "summary": "Daftar Kegiatan dengan Indikator Master (V2)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/kegiatan.KegiatanWithIndikatorV2Response"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/leaderboard_rekin_hidden/upsert": {
             "post": {
                 "security": [
@@ -1241,6 +1290,89 @@ const docTemplate = `{
                                             "type": "array",
                                             "items": {
                                                 "$ref": "#/definitions/rencanakinerja.ManualIKResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/matrix-renstra/pengampu-subkegiatan": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Pelaksana Subkegiatan Renstra dalam periode (tahun_awal - tahun_akhir)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Matrix Renstra"
+                ],
+                "summary": "Pengampu Subkegiatan",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "\"2.19.03.2.03.0004\"",
+                        "description": "Kode Subkegiatan",
+                        "name": "kode_subkegiatan",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "\"1.01.1.01.0.00.01.0000\"",
+                        "description": "Kode OPD",
+                        "name": "kode_opd",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "\"2025\"",
+                        "description": "Tahun Awal",
+                        "name": "tahun_awal",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "\"2029\"",
+                        "description": "Tahun Akhir",
+                        "name": "tahun_akhir",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/programkegiatan.UrusanDetailV2Response"
                                             }
                                         }
                                     }
@@ -2053,6 +2185,192 @@ const docTemplate = `{
                 }
             }
         },
+        "/matrix_renja/v2/penetapan/{kode_opd}/{tahun}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "GET matrix renja penetapan V2. Khusus level Program: indikator dari tb_master_indikator_program_kegiatan, target dari tb_target_program_kegiatan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Matrix Renja"
+                ],
+                "summary": "Matrix Renja Penetapan V2",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Kode OPD",
+                        "name": "kode_opd",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tahun",
+                        "name": "tahun",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/renja.PenetapanMatrixResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/matrix_renja/v2/rankhir/{kode_opd}/{tahun}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "GET matrix renja rankhir V2. Khusus level Program: indikator dari tb_master_indikator_program_kegiatan, target dari tb_target_program_kegiatan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Matrix Renja"
+                ],
+                "summary": "Matrix Renja Rankhir V2",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Kode OPD",
+                        "name": "kode_opd",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tahun",
+                        "name": "tahun",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/renja.RankhirMatrixResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/matrix_renja/v2/ranwal/{kode_opd}/{tahun}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "GET matrix renja ranwal V2. Khusus level Program: indikator dari tb_master_indikator_program_kegiatan, target dari tb_target_program_kegiatan. Level lain tetap dari tb_indikator_matrix.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Matrix Renja"
+                ],
+                "summary": "Matrix Renja Ranwal V2",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Kode OPD",
+                        "name": "kode_opd",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tahun",
+                        "name": "tahun",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/renja.RanwalMatrixResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/matrix_renstra/anggaran/upsert": {
             "post": {
                 "security": [
@@ -2450,6 +2768,78 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "example": "\"2029\"",
+                        "description": "Tahun Akhir",
+                        "name": "tahun_akhir",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/programkegiatan.UrusanDetailV2Response"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/matrix_renstra/v3/opd/{kode_opd}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Hierarki matrix renstra V3. Indikator level Program menggunakan tb_master_indikator_program_kegiatan",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Matrix Renstra"
+                ],
+                "summary": "Matrix Renstra Versi Ketiga",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Kode OPD",
+                        "name": "kode_opd",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tahun Awal",
+                        "name": "tahun_awal",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
                         "description": "Tahun Akhir",
                         "name": "tahun_akhir",
                         "in": "query",
@@ -3279,6 +3669,125 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/program_kegiatan/findall/v2": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengambil semua program dari master beserta indikator dari tb_master_indikator_program_kegiatan (match kode = kode_program). Tanpa target; data indikator di-inject via database.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Program Kegiatan"
+                ],
+                "summary": "Daftar Program dengan Indikator Master (V2)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/programkegiatan.ProgramKegiatanWithIndikatorV2Response"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/program_kegiatan/indikator/:program_id": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Menambah, mengubah, atau menghapus indikator (beserta target) untuk satu program dalam satu request.\nAturan:\n- Indikator dengan ` + "`" + `id` + "`" + ` diisi → update indikator tersebut\n- Indikator dengan ` + "`" + `id` + "`" + ` kosong → insert sebagai indikator baru\n- Indikator existing yang TIDAK ada di array → dihapus beserta semua target-nya",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Program Kegiatan"
+                ],
+                "summary": "Upsert Indikator Program",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID Program (contoh: PRGM-X.XX.XX)",
+                        "name": "program_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Array indikator",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/programkegiatan.UpsertIndikatorProgramRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/programkegiatan.UpsertIndikatorProgramResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/web.WebResponse"
                         }
@@ -6505,6 +7014,693 @@ const docTemplate = `{
                 }
             }
         },
+        "/sub_kegiatan/findall/v2": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengambil semua sub kegiatan dari master beserta indikator dari tb_master_indikator_program_kegiatan (match kode = kode_subkegiatan). Tanpa target; data indikator di-inject via database.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Sub Kegiatan"
+                ],
+                "summary": "Daftar Sub Kegiatan dengan Indikator Master (V2)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/subkegiatan.SubKegiatanWithIndikatorV2Response"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/target_program_kegiatan/delete/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Menghapus satu target berdasarkan id.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Target Program Kegiatan"
+                ],
+                "summary": "Hapus Target Program Kegiatan",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID target",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/target_program_kegiatan/detail/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mendapatkan satu target berdasarkan id.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Target Program Kegiatan"
+                ],
+                "summary": "Detail Target Program Kegiatan",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID target",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/target_program_kegiatan/findall/{kode_indikator}/{kode_opd}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mendapatkan semua target (semua jenis) untuk kombinasi kode_indikator dan kode_opd.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Target Program Kegiatan"
+                ],
+                "summary": "Daftar Target berdasarkan Kode Indikator + Kode OPD",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Kode indikator",
+                        "name": "kode_indikator",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Kode OPD",
+                        "name": "kode_opd",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/target_program_kegiatan/penetapan/create": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Membuat target program kegiatan untuk fase Penetapan (jenis='penetapan').",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Target Program Kegiatan"
+                ],
+                "summary": "Buat Target Penetapan",
+                "parameters": [
+                    {
+                        "description": "Data target",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/target_program_kegiatan/penetapan/update/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengubah target dan satuan untuk data dengan jenis='penetapan'. Kolom jenis dan tahun tidak dapat diubah.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Target Program Kegiatan"
+                ],
+                "summary": "Update Target Penetapan",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID target",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "target \u0026 satuan baru",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/target_program_kegiatan/rankhir/create": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Membuat target program kegiatan untuk fase Rancangan Akhir (jenis='rankhir').",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Target Program Kegiatan"
+                ],
+                "summary": "Buat Target Rancangan Akhir",
+                "parameters": [
+                    {
+                        "description": "Data target",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/target_program_kegiatan/rankhir/update/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengubah target dan satuan untuk data dengan jenis='rankhir'. Kolom jenis dan tahun tidak dapat diubah.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Target Program Kegiatan"
+                ],
+                "summary": "Update Target Rancangan Akhir",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID target",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "target \u0026 satuan baru",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/target_program_kegiatan/renja/create": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Membuat target program kegiatan untuk fase Renja (jenis='renja').",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Target Program Kegiatan"
+                ],
+                "summary": "Buat Target Renja",
+                "parameters": [
+                    {
+                        "description": "Data target",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/target_program_kegiatan/renja/update/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengubah target dan satuan untuk data dengan jenis='renja'. Kolom jenis dan tahun tidak dapat diubah.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Target Program Kegiatan"
+                ],
+                "summary": "Update Target Renja",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID target",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "target \u0026 satuan baru",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/target_program_kegiatan/renstra/create": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Membuat target program kegiatan untuk fase Renstra (jenis='renstra').",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Target Program Kegiatan"
+                ],
+                "summary": "Buat Target Renstra",
+                "parameters": [
+                    {
+                        "description": "Data target",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/target_program_kegiatan/renstra/update/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengubah target dan satuan untuk data dengan jenis='renstra'. Kolom jenis dan tahun tidak dapat diubah.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Target Program Kegiatan"
+                ],
+                "summary": "Update Target Renstra",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID target",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "target \u0026 satuan baru",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/programkegiatan.TargetProgramKegiatanResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/tujuan_opd/detail/{tujuanOpdId}": {
             "get": {
                 "security": [
@@ -9346,6 +10542,26 @@ const docTemplate = `{
                 }
             }
         },
+        "kegiatan.KegiatanWithIndikatorV2Response": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "indikator": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/programkegiatan.MasterIndikatorProgramKegiatanResponse"
+                    }
+                },
+                "kode_kegiatan": {
+                    "type": "string"
+                },
+                "nama_kegiatan": {
+                    "type": "string"
+                }
+            }
+        },
         "lockrenaksiopd.LockRenaksiOpdRequest": {
             "type": "object",
             "required": [
@@ -11130,6 +12346,54 @@ const docTemplate = `{
                 }
             }
         },
+        "programkegiatan.IndikatorProgramUpsertItem": {
+            "type": "object",
+            "required": [
+                "indikator",
+                "tahun"
+            ],
+            "properties": {
+                "id": {
+                    "description": "kosong = insert baru",
+                    "type": "string"
+                },
+                "indikator": {
+                    "type": "string"
+                },
+                "tahun": {
+                    "type": "string"
+                },
+                "target": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/programkegiatan.TargetIndikatorProgramItem"
+                    }
+                }
+            }
+        },
+        "programkegiatan.IndikatorProgramUpsertResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "indikator": {
+                    "type": "string"
+                },
+                "program_id": {
+                    "type": "string"
+                },
+                "tahun": {
+                    "type": "string"
+                },
+                "target": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/programkegiatan.TargetResponse"
+                    }
+                }
+            }
+        },
         "programkegiatan.IndikatorRenjaCreateRequest": {
             "type": "object",
             "required": [
@@ -11405,6 +12669,23 @@ const docTemplate = `{
                 }
             }
         },
+        "programkegiatan.MasterIndikatorProgramKegiatanResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "indikator": {
+                    "type": "string"
+                },
+                "kode": {
+                    "type": "string"
+                },
+                "kode_indikator": {
+                    "type": "string"
+                }
+            }
+        },
         "programkegiatan.OutcomeMatrixItemResponse": {
             "type": "object",
             "properties": {
@@ -11456,6 +12737,32 @@ const docTemplate = `{
                 },
                 "pagu_indikatif": {
                     "type": "integer"
+                },
+                "tahun": {
+                    "type": "string"
+                }
+            }
+        },
+        "programkegiatan.ProgramKegiatanWithIndikatorV2Response": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "indikator": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/programkegiatan.MasterIndikatorProgramKegiatanResponse"
+                    }
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "kode_program": {
+                    "type": "string"
+                },
+                "nama_program": {
+                    "type": "string"
                 },
                 "tahun": {
                     "type": "string"
@@ -11681,6 +12988,98 @@ const docTemplate = `{
                 }
             }
         },
+        "programkegiatan.TargetIndikatorProgramItem": {
+            "type": "object",
+            "required": [
+                "satuan",
+                "tahun",
+                "target"
+            ],
+            "properties": {
+                "id": {
+                    "description": "kosong = insert baru",
+                    "type": "string"
+                },
+                "satuan": {
+                    "type": "string"
+                },
+                "tahun": {
+                    "type": "string"
+                },
+                "target": {
+                    "type": "string"
+                }
+            }
+        },
+        "programkegiatan.TargetProgramKegiatanCreateRequest": {
+            "type": "object",
+            "required": [
+                "kode_indikator",
+                "kode_opd",
+                "satuan",
+                "tahun",
+                "target"
+            ],
+            "properties": {
+                "kode_indikator": {
+                    "type": "string"
+                },
+                "kode_opd": {
+                    "type": "string"
+                },
+                "satuan": {
+                    "type": "string"
+                },
+                "tahun": {
+                    "type": "integer",
+                    "minimum": 2000
+                },
+                "target": {
+                    "type": "string"
+                }
+            }
+        },
+        "programkegiatan.TargetProgramKegiatanResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "jenis": {
+                    "type": "string"
+                },
+                "kode_indikator": {
+                    "type": "string"
+                },
+                "kode_opd": {
+                    "type": "string"
+                },
+                "satuan": {
+                    "type": "string"
+                },
+                "tahun": {
+                    "type": "integer"
+                },
+                "target": {
+                    "type": "string"
+                }
+            }
+        },
+        "programkegiatan.TargetProgramKegiatanUpdateRequest": {
+            "type": "object",
+            "required": [
+                "satuan",
+                "target"
+            ],
+            "properties": {
+                "satuan": {
+                    "type": "string"
+                },
+                "target": {
+                    "type": "string"
+                }
+            }
+        },
         "programkegiatan.TargetRenjaLayerRequest": {
             "type": "object",
             "required": [
@@ -11710,7 +13109,16 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "indikator": {
+                    "type": "string"
+                },
+                "kode": {
+                    "type": "string"
+                },
                 "kode_indikator": {
+                    "type": "string"
+                },
+                "kode_opd": {
                     "type": "string"
                 },
                 "satuan": {
@@ -11743,6 +13151,35 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "target": {
+                    "type": "string"
+                }
+            }
+        },
+        "programkegiatan.UpsertIndikatorProgramRequest": {
+            "type": "object",
+            "required": [
+                "indikator"
+            ],
+            "properties": {
+                "indikator": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/programkegiatan.IndikatorProgramUpsertItem"
+                    }
+                }
+            }
+        },
+        "programkegiatan.UpsertIndikatorProgramResponse": {
+            "type": "object",
+            "properties": {
+                "indikator": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/programkegiatan.IndikatorProgramUpsertResponse"
+                    }
+                },
+                "program_id": {
                     "type": "string"
                 }
             }
@@ -13102,6 +14539,9 @@ const docTemplate = `{
                 "jenis": {
                     "type": "string"
                 },
+                "jenis_realisasi": {
+                    "type": "string"
+                },
                 "kode_indikator": {
                     "type": "string"
                 },
@@ -13116,6 +14556,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/sasaranopd.TargetCreateRequest"
                     }
+                },
+                "tipe_realisasi": {
+                    "type": "string"
                 }
             }
         },
@@ -13134,6 +14577,9 @@ const docTemplate = `{
                 "jenis": {
                     "type": "string"
                 },
+                "jenis_realisasi": {
+                    "type": "string"
+                },
                 "kode_indikator": {
                     "type": "string"
                 },
@@ -13148,6 +14594,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/sasaranopd.TargetDetail"
                     }
+                },
+                "tipe_realisasi": {
+                    "type": "string"
                 }
             }
         },
@@ -13166,6 +14615,9 @@ const docTemplate = `{
                 "jenis": {
                     "type": "string"
                 },
+                "jenis_realisasi": {
+                    "type": "string"
+                },
                 "kode_indikator": {
                     "type": "string"
                 },
@@ -13180,6 +14632,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/sasaranopd.TargetResponse"
                     }
+                },
+                "tipe_realisasi": {
+                    "type": "string"
                 }
             }
         },
@@ -13193,6 +14648,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "indikator": {
+                    "type": "string"
+                },
+                "jenis_realisasi": {
                     "type": "string"
                 },
                 "kode_indikator": {
@@ -13209,6 +14667,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/sasaranopd.TargetUpdateRequest"
                     }
+                },
+                "tipe_realisasi": {
+                    "type": "string"
                 }
             }
         },
@@ -13735,7 +15196,19 @@ const docTemplate = `{
         "subkegiatan.IndikatorResponse": {
             "type": "object",
             "properties": {
+                "id": {
+                    "type": "integer"
+                },
                 "id_indikator": {
+                    "type": "string"
+                },
+                "indikator": {
+                    "type": "string"
+                },
+                "kode": {
+                    "type": "string"
+                },
+                "kode_indikator": {
                     "type": "string"
                 },
                 "nama_indikator": {
@@ -13882,6 +15355,26 @@ const docTemplate = `{
                 }
             }
         },
+        "subkegiatan.SubKegiatanWithIndikatorV2Response": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "indikator": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/programkegiatan.MasterIndikatorProgramKegiatanResponse"
+                    }
+                },
+                "kode_subkegiatan": {
+                    "type": "string"
+                },
+                "nama_sub_kegiatan": {
+                    "type": "string"
+                }
+            }
+        },
         "subkegiatan.TargetResponse": {
             "type": "object",
             "properties": {
@@ -13914,6 +15407,9 @@ const docTemplate = `{
                 "jenis": {
                     "type": "string"
                 },
+                "jenis_realisasi": {
+                    "type": "string"
+                },
                 "rumus_perhitungan": {
                     "type": "string"
                 },
@@ -13925,6 +15421,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/tujuanopd.TargetCreateRequest"
                     }
+                },
+                "tipe_realisasi": {
+                    "type": "string"
                 }
             }
         },
@@ -13944,6 +15443,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "jenis": {
+                    "type": "string"
+                },
+                "jenis_realisasi": {
                     "type": "string"
                 },
                 "kode_indikator": {
@@ -13991,6 +15493,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/tujuanopd.TargetResponse"
                     }
+                },
+                "tipe_realisasi": {
+                    "type": "string"
                 }
             }
         },
@@ -14012,6 +15517,9 @@ const docTemplate = `{
                 "jenis": {
                     "type": "string"
                 },
+                "jenis_realisasi": {
+                    "type": "string"
+                },
                 "kode_indikator": {
                     "type": "string"
                 },
@@ -14026,6 +15534,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/tujuanopd.TargetUpdateRequest"
                     }
+                },
+                "tipe_realisasi": {
+                    "type": "string"
                 }
             }
         },

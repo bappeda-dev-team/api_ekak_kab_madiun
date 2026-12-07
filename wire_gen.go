@@ -178,6 +178,9 @@ func InitializeServer() *http.Server {
 	matrixRenjaRepositoryImpl := repository.NewMatrixRenjaRepositoryImpl()
 	matrixRenjaServiceImpl := service.NewMatrixRenjaServiceImpl(matrixRenjaRepositoryImpl, periodeRepositoryImpl, pegawaiRepositoryImpl, db)
 	matrixRenjaControllerImpl := controller.NewMatrixRenjaControllerImpl(matrixRenjaServiceImpl)
+	targetProgramKegiatanRepositoryImpl := repository.NewTargetProgramKegiatanRepositoryImpl()
+	targetProgramKegiatanServiceImpl := service.NewTargetProgramKegiatanServiceImpl(targetProgramKegiatanRepositoryImpl, db, validate)
+	targetProgramKegiatanControllerImpl := controller.NewTargetProgramKegiatanControllerImpl(targetProgramKegiatanServiceImpl)
 	dataMasterServiceImpl := service.NewDataMasterServiceImpl(dataMasterRepositoryImpl, rencanaKinerjaRepositoryImpl, crosscuttingOpdRepositoryImpl, gambaranUmumRepositoryImpl, permasalahanRekinRepositoryImpl, db)
 	dataMasterControllerImpl := controller.NewDataMasterControllerImpl(dataMasterServiceImpl)
 	strukturOrganisasiRepositoryImpl := repository.NewStrukturOrganisasiRepositoryImpl()
@@ -232,7 +235,7 @@ func InitializeServer() *http.Server {
 	inovasiRekinControllerImpl := controller.NewInovasiRekinControllerImpl(inovasiRekinServiceImpl)
 	outcomeMatrixServiceImpl := service.NewOutcomeMatrixServiceImpl(outcomeMatrixRepositoryImpl, db, validate)
 	outcomeMatrixControllerImpl := controller.NewOutcomeMatrixControllerImpl(outcomeMatrixServiceImpl)
-	router := app.NewRouter(rencanaKinerjaControllerImpl, rencanaAksiControllerImpl, pelaksanaanRencanaAksiControllerImpl, usulanMusrebangControllerImpl, usulanMandatoriControllerImpl, usulanPokokPikiranControllerImpl, usulanInisiatifControllerImpl, usulanTerpilihControllerImpl, gambaranUmumControllerImpl, dasarHukumControllerImpl, inovasiControllerImpl, subKegiatanControllerImpl, subKegiatanTerpilihControllerImpl, pohonKinerjaOpdControllerImpl, pegawaiControllerImpl, lembagaControllerImpl, jabatanControllerImpl, pohonKinerjaAdminControllerImpl, opdControllerImpl, programControllerImpl, urusanControllerImpl, bidangUrusanControllerImpl, kegiatanControllerImpl, userControllerImpl, roleControllerImpl, tujuanOpdControllerImpl, crosscuttingOpdControllerImpl, manualIKControllerImpl, reviewControllerImpl, periodeControllerImpl, tujuanPemdaControllerImpl, sasaranPemdaControllerImpl, permasalahanRekinControllerImpl, ikuControllerImpl, sasaranOpdControllerImpl, visiPemdaControllerImpl, misiPemdaControllerImpl, matrixRenstraControllerImpl, cascadingOpdControllerImpl, rincianBelanjaControllerImpl, kelompokAnggaranControllerImpl, csfController, programUnggulanControllerImpl, programPrioritasPusatControllerImpl, matrixRenjaControllerImpl, dataMasterControllerImpl, pkControllerImpl, rencanaAksiOpdControllerImpl, lockRenaksiOpdControllerImpl, strategicArahKebijakanPemdaControllerImpl, indikatorControllerImpl, ikkControllerImpl, ikdControllerImpl, isuGlobalControllerImpl, isuKlhsControllerImpl, isuNasionalControllerImpl, isuRegionalControllerImpl, ppdControllerImpl, nspkControllerImpl, nspkOpdControllerImpl, arahKebijakanControllerImpl, pptkControllerImpl, jenisInovasiControllerImpl, inovasiRekinControllerImpl, outcomeMatrixControllerImpl)
+	router := app.NewRouter(rencanaKinerjaControllerImpl, rencanaAksiControllerImpl, pelaksanaanRencanaAksiControllerImpl, usulanMusrebangControllerImpl, usulanMandatoriControllerImpl, usulanPokokPikiranControllerImpl, usulanInisiatifControllerImpl, usulanTerpilihControllerImpl, gambaranUmumControllerImpl, dasarHukumControllerImpl, inovasiControllerImpl, subKegiatanControllerImpl, subKegiatanTerpilihControllerImpl, pohonKinerjaOpdControllerImpl, pegawaiControllerImpl, lembagaControllerImpl, jabatanControllerImpl, pohonKinerjaAdminControllerImpl, opdControllerImpl, programControllerImpl, urusanControllerImpl, bidangUrusanControllerImpl, kegiatanControllerImpl, userControllerImpl, roleControllerImpl, tujuanOpdControllerImpl, crosscuttingOpdControllerImpl, manualIKControllerImpl, reviewControllerImpl, periodeControllerImpl, tujuanPemdaControllerImpl, sasaranPemdaControllerImpl, permasalahanRekinControllerImpl, ikuControllerImpl, sasaranOpdControllerImpl, visiPemdaControllerImpl, misiPemdaControllerImpl, matrixRenstraControllerImpl, cascadingOpdControllerImpl, rincianBelanjaControllerImpl, kelompokAnggaranControllerImpl, csfController, programUnggulanControllerImpl, programPrioritasPusatControllerImpl, matrixRenjaControllerImpl, targetProgramKegiatanControllerImpl, dataMasterControllerImpl, pkControllerImpl, rencanaAksiOpdControllerImpl, lockRenaksiOpdControllerImpl, strategicArahKebijakanPemdaControllerImpl, indikatorControllerImpl, ikkControllerImpl, ikdControllerImpl, isuGlobalControllerImpl, isuKlhsControllerImpl, isuNasionalControllerImpl, isuRegionalControllerImpl, ppdControllerImpl, nspkControllerImpl, nspkOpdControllerImpl, arahKebijakanControllerImpl, pptkControllerImpl, jenisInovasiControllerImpl, inovasiRekinControllerImpl, outcomeMatrixControllerImpl)
 	authMiddleware := middleware.NewAuthMiddleware(router)
 	server := NewServer(authMiddleware)
 	return server
@@ -457,6 +460,18 @@ var arahKebijakanSet = wire.NewSet(repository.NewArahKebijakanRepositoryImpl, wi
 ), controller.NewArahKebijakanControllerImpl, wire.Bind(
 	new(controller.ArahKebijakanController),
 	new(*controller.ArahKebijakanControllerImpl),
+),
+)
+
+var targetProgramKegiatanSet = wire.NewSet(repository.NewTargetProgramKegiatanRepositoryImpl, wire.Bind(
+	new(repository.TargetProgramKegiatanRepository),
+	new(*repository.TargetProgramKegiatanRepositoryImpl),
+), service.NewTargetProgramKegiatanServiceImpl, wire.Bind(
+	new(service.TargetProgramKegiatanService),
+	new(*service.TargetProgramKegiatanServiceImpl),
+), controller.NewTargetProgramKegiatanControllerImpl, wire.Bind(
+	new(controller.TargetProgramKegiatanController),
+	new(*controller.TargetProgramKegiatanControllerImpl),
 ),
 )
 
