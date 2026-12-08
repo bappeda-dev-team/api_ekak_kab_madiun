@@ -30,4 +30,9 @@ type SasaranOpdService interface {
 	UnlockSasaranOpd(ctx context.Context, kodeOpd, tahun string) error
 	IsSasaranOpdLocked(ctx context.Context, kodeOpd, tahun string) (bool, error)
 	FindAllLockSasaranOpd(ctx context.Context, kodeOpd string) ([]sasaranopd.LockDataOpdResponse, error)
+	// ── Target-only CRUD untuk layer ranwal / rankhir / penetapan ──
+	// Indikator sudah ada di renstra; hanya target yang dikelola.
+	CreateTargetOpdLayer(ctx context.Context, jenis string, req sasaranopd.LayerTargetBatchRequest) ([]sasaranopd.TargetResponse, error)
+	UpdateTargetOpdLayer(ctx context.Context, jenis string, req sasaranopd.LayerTargetUpdateBatchRequest) ([]sasaranopd.TargetResponse, error)
+	DeleteTargetOpdLayer(ctx context.Context, kodeIndikator, tahun, jenis string) error
 }

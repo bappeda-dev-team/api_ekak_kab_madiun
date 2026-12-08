@@ -824,6 +824,202 @@ func (controller *SasaranOpdControllerImpl) UnhideSasaranOpd(writer http.Respons
 	})
 }
 
+// CreateTargetOpdRankhir godoc
+// @Summary      Create Target Rankhir Sasaran OPD
+// @Description  Membuat target baru untuk rankhir. Indikator harus sudah ada di renstra. Gagal jika duplikat (kode_indikator+tahun+jenis sudah ada).
+// @Tags         Sasaran Opd Rankhir Target
+// @Accept       json
+// @Produce      json
+// @Param        request  body      sasaranopd.LayerTargetBatchRequest  true   "Batch targets"
+// @Success      201      {object}  web.WebResponse{data=[]sasaranopd.TargetResponse}
+// @Failure      400      {object}  web.WebResponse
+// @Failure      500      {object}  web.WebResponse
+// @Security     BearerAuth
+// @Router       /sasaran_opd/rankhir/target/create [post]
+func (controller *SasaranOpdControllerImpl) CreateTargetRankhirOpdLayer(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
+	jenis := "rankhir"
+	var req sasaranopd.LayerTargetBatchRequest
+	helper.ReadFromRequestBody(request, &req)
+
+	result, err := controller.SasaranOpdService.CreateTargetOpdLayer(request.Context(), jenis, req)
+	if err != nil {
+		helper.WriteToResponseBody(writer, web.WebResponse{
+			Code:   http.StatusInternalServerError,
+			Status: "INTERNAL SERVER ERROR",
+			Data:   err.Error(),
+		})
+		return
+	}
+	helper.WriteToResponseBody(writer, web.WebResponse{
+		Code:   http.StatusCreated,
+		Status: "success create target layer",
+		Data:   result,
+	})
+}
+
+// CreateTargetOpdPenetapan godoc
+// @Summary      Create Target Penetapan Sasaran OPD
+// @Description  Membuat target baru untuk penetapan. Indikator harus sudah ada di renstra. Gagal jika duplikat (kode_indikator+tahun+jenis sudah ada).
+// @Tags         Sasaran Opd Penetapan Target
+// @Accept       json
+// @Produce      json
+// @Param        request  body      sasaranopd.LayerTargetBatchRequest  true   "Batch targets"
+// @Success      201      {object}  web.WebResponse{data=[]sasaranopd.TargetResponse}
+// @Failure      400      {object}  web.WebResponse
+// @Failure      500      {object}  web.WebResponse
+// @Security     BearerAuth
+// @Router       /sasaran_opd/penetapan/target/create [post]
+func (controller *SasaranOpdControllerImpl) CreateTargetPenetapanOpd(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
+	jenis := "penetapan"
+	var req sasaranopd.LayerTargetBatchRequest
+	helper.ReadFromRequestBody(request, &req)
+
+	result, err := controller.SasaranOpdService.CreateTargetOpdLayer(request.Context(), jenis, req)
+	if err != nil {
+		helper.WriteToResponseBody(writer, web.WebResponse{
+			Code:   http.StatusInternalServerError,
+			Status: "INTERNAL SERVER ERROR",
+			Data:   err.Error(),
+		})
+		return
+	}
+	helper.WriteToResponseBody(writer, web.WebResponse{
+		Code:   http.StatusCreated,
+		Status: "success create target layer",
+		Data:   result,
+	})
+}
+
+// UpdateTargetRankhirOpd godoc
+// @Summary      Update Target Rankhir Sasaran OPD
+// @Description  Memperbarui target rankhir berdasarkan ID target. Hanya target dan satuan yang diubah.
+// @Tags         Sasaran Opd Rankhir Target
+// @Accept       json
+// @Produce      json
+// @Param        request  body  sasaranopd.LayerTargetUpdateBatchRequest  true  "Batch update targets (wajib ada id)"
+// @Success      200  {object}  web.WebResponse{data=[]sasaranopd.TargetResponse}
+// @Failure      400  {object}  web.WebResponse
+// @Failure      500  {object}  web.WebResponse
+// @Security     BearerAuth
+// @Router       /sasaran_opd/rankhir/target/update [put]
+func (controller *SasaranOpdControllerImpl) UpdateTargetRankhirOpdLayer(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
+	jenis := "rankhir"
+	var req sasaranopd.LayerTargetUpdateBatchRequest
+	helper.ReadFromRequestBody(request, &req)
+	result, err := controller.SasaranOpdService.UpdateTargetOpdLayer(request.Context(), jenis, req)
+	if err != nil {
+		helper.WriteToResponseBody(writer, web.WebResponse{
+			Code:   http.StatusInternalServerError,
+			Status: "INTERNAL SERVER ERROR",
+			Data:   err.Error(),
+		})
+		return
+	}
+	helper.WriteToResponseBody(writer, web.WebResponse{
+		Code:   http.StatusOK,
+		Status: "success update target rankhir",
+		Data:   result,
+	})
+}
+
+// UpdateTargetPenetapanOpd godoc
+// @Summary      Update Target Penetapan Sasaran OPD
+// @Description  Memperbarui target penetapan berdasarkan ID target. Hanya target dan satuan yang diubah.
+// @Tags         Sasaran Opd Penetapan Target
+// @Accept       json
+// @Produce      json
+// @Param        request  body  sasaranopd.LayerTargetUpdateBatchRequest  true  "Batch update targets (wajib ada id)"
+// @Success      200  {object}  web.WebResponse{data=[]sasaranopd.TargetResponse}
+// @Failure      400  {object}  web.WebResponse
+// @Failure      500  {object}  web.WebResponse
+// @Security     BearerAuth
+// @Router       /sasaran_opd/penetapan/target/update [put]
+func (controller *SasaranOpdControllerImpl) UpdateTargetPenetapanOpd(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
+	jenis := "penetapan"
+	var req sasaranopd.LayerTargetUpdateBatchRequest
+	helper.ReadFromRequestBody(request, &req)
+	result, err := controller.SasaranOpdService.UpdateTargetOpdLayer(request.Context(), jenis, req)
+	if err != nil {
+		helper.WriteToResponseBody(writer, web.WebResponse{
+			Code:   http.StatusInternalServerError,
+			Status: "INTERNAL SERVER ERROR",
+			Data:   err.Error(),
+		})
+		return
+	}
+	helper.WriteToResponseBody(writer, web.WebResponse{
+		Code:   http.StatusOK,
+		Status: "success update target penetapan",
+		Data:   result,
+	})
+}
+
+// DeleteTargetRankhirOpd godoc
+// @Summary      Delete Target Rankhir Sasaran OPD
+// @Description  Menghapus target rankhir berdasarkan kode_indikator dan tahun.
+// @Tags         Sasaran Opd Rankhir Target
+// @Accept       json
+// @Produce      json
+// @Param        kode_indikator  path  string  true  "Kode Indikator"
+// @Param        tahun           path  string  true  "Tahun target"  example("2026")
+// @Success      200  {object}  web.WebResponse
+// @Failure      400  {object}  web.WebResponse
+// @Failure      500  {object}  web.WebResponse
+// @Security     BearerAuth
+// @Router       /sasaran_opd/rankhir/target/delete/{kode_indikator}/{tahun} [delete]
+func (controller *SasaranOpdControllerImpl) DeleteTargetRankhirOpdLayer(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
+	jenis := "rankhir"
+	kodeIndikator := params.ByName("kode_indikator")
+	tahun := params.ByName("tahun")
+	err := controller.SasaranOpdService.DeleteTargetOpdLayer(request.Context(), kodeIndikator, tahun, jenis)
+	if err != nil {
+		helper.WriteToResponseBody(writer, web.WebResponse{
+			Code:   http.StatusInternalServerError,
+			Status: "INTERNAL SERVER ERROR",
+			Data:   err.Error(),
+		})
+		return
+	}
+	helper.WriteToResponseBody(writer, web.WebResponse{
+		Code:   http.StatusOK,
+		Status: "success delete target rankhir",
+		Data:   nil,
+	})
+}
+
+// DeleteTargetPenetapanOpd godoc
+// @Summary      Delete Target Penetapan Sasaran OPD
+// @Description  Menghapus target penetapan berdasarkan kode_indikator dan tahun.
+// @Tags         Sasaran Opd Penetapan Target
+// @Accept       json
+// @Produce      json
+// @Param        kode_indikator  path  string  true  "Kode Indikator"
+// @Param        tahun           path  string  true  "Tahun target"  example("2026")
+// @Success      200  {object}  web.WebResponse
+// @Failure      400  {object}  web.WebResponse
+// @Failure      500  {object}  web.WebResponse
+// @Security     BearerAuth
+// @Router       /sasaran_opd/penetapan/target/delete/{kode_indikator}/{tahun} [delete]
+func (controller *SasaranOpdControllerImpl) DeleteTargetPenetapanOpd(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
+	jenis := "penetapan"
+	kodeIndikator := params.ByName("kode_indikator")
+	tahun := params.ByName("tahun")
+	err := controller.SasaranOpdService.DeleteTargetOpdLayer(request.Context(), kodeIndikator, tahun, jenis)
+	if err != nil {
+		helper.WriteToResponseBody(writer, web.WebResponse{
+			Code:   http.StatusInternalServerError,
+			Status: "INTERNAL SERVER ERROR",
+			Data:   err.Error(),
+		})
+		return
+	}
+	helper.WriteToResponseBody(writer, web.WebResponse{
+		Code:   http.StatusOK,
+		Status: "success delete target penetapan",
+		Data:   nil,
+	})
+}
+
 // ─────────────────────────────────────────────────────────────────
 // Lock / Unlock Sasaran OPD Penetapan
 // ─────────────────────────────────────────────────────────────────

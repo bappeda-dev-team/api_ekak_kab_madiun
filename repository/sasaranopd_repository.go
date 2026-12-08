@@ -39,4 +39,12 @@ type SasaranOpdRepository interface {
 	// GetKodeOpdTahunBySasaranId mengambil kode_opd dan tahun_awal dari sasaran OPD berdasarkan ID.
 	// Digunakan untuk validasi lock sebelum delete.
 	GetKodeOpdTahunBySasaranId(ctx context.Context, tx *sql.Tx, id string) (kodeOpd, tahunAwal string, err error)
+	// TARGET -- POSSIBLE GENERIC FUNCTION
+	FindTargetByJenisTargetAndKodeIndikators(ctx context.Context, tx *sql.Tx, tahun, jenisTarget string, kodeIndikators []string) (map[string][]domain.Target, error)
+	// ── Target-only CRUD (ranwal/rankhir/penetapan) ──────────────
+	TargetOpdExistsByKey(ctx context.Context, tx *sql.Tx, kodeIndikator, tahun, jenis string) (bool, error)
+	CreateTargetOpdSingle(ctx context.Context, tx *sql.Tx, t domain.Target) (domain.Target, error)
+	FindTargetOpdById(ctx context.Context, tx *sql.Tx, id string) (domain.Target, error)
+	UpdateTargetOpdById(ctx context.Context, tx *sql.Tx, id, targetValue, satuan string) (domain.Target, error)
+	DeleteTargetOpdByJenis(ctx context.Context, tx *sql.Tx, kodeIndikator, tahun, jenis string) error
 }

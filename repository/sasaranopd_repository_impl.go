@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"ekak_kabupaten_madiun/helper"
 	"ekak_kabupaten_madiun/model/domain"
 	"errors"
 	"fmt"
@@ -1455,7 +1456,7 @@ func (r *SasaranOpdRepositoryImpl) FindSasaranByTahun(
 	kodeOpd, tahun, jenisPeriode, jenisIndikator string,
 ) ([]domain.SasaranOpd, error) {
 	jenisClause := ""
-	var args []interface{}
+	var args []any
 	// 1. Subquery indikator+target: INNER JOIN agar indikator hanya muncul jika punya target di tahun tsb
 	args = append(args, tahun) // tg.tahun = ?
 	if jenisIndikator != "" {
@@ -2124,7 +2125,7 @@ func (repository *SasaranOpdRepositoryImpl) FindIndikatorTargetsRenstraBySasaran
                      tar.id, tar.target, tar.satuan, tar.tahun, tar.jenis
 		FROM tb_indikator_matrix ind
                 LEFT JOIN tb_target tar ON tar.indikator_id = ind.kode_indikator
-		WHERE ind.sasaran_opd_id IN (%s)
+		WHERE ind.jenis = "renstra" AND ind.sasaran_opd_id IN (%s)
 	`, strings.Join(placeholders, ","))
 
 	rows, err := tx.QueryContext(ctx, query, args...)
@@ -2476,4 +2477,133 @@ func (repository *SasaranOpdRepositoryImpl) GetKodeOpdTahunBySasaranId(
 		WHERE so.id = ?`
 	err = tx.QueryRowContext(ctx, script, id).Scan(&kodeOpd, &tahunAwal)
 	return
+}
+
+func (repository *SasaranOpdRepositoryImpl) FindTargetByJenisTargetAndKodeIndikators(
+	ctx context.Context, tx *sql.Tx,
+	tahun, jenisTarget string, kodeIndikators []string,
+) (map[string][]domain.Target, error) {
+	const op = "sasaranopd_repository.FindTargetByJenisTargetAndKodeIndikators"
+
+	if len(kodeIndikators) == 0 {
+		return map[string][]domain.Target{}, nil
+	}
+
+	baseQuery := `
+	    SELECT tr.id,
+		   tr.indikator_id,
+		   tr.target,
+		   tr.satuan,
+		   tr.jenis,
+	           tr.tahun
+	    FROM tb_target tr
+	    WHERE tr.jenis = ? AND tr.tahun = ?
+ 	    AND tr.indikator_id IN (?)
+	`
+	query, args := helper.BuildInQueryString(baseQuery, kodeIndikators)
+	args = append([]any{jenisTarget, tahun}, args...)
+
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: query failed: %w", op, err)
+	}
+	defer rows.Close()
+
+	results := make(map[string][]domain.Target)
+	for rows.Next() {
+		var kodeIndikator string
+		var target domain.Target
+		err := rows.Scan(
+			&target.Id,
+			&kodeIndikator,
+			&target.Target,
+			&target.Satuan,
+			&target.Jenis,
+			&target.Tahun,
+		)
+		if err != nil {
+			return map[string][]domain.Target{}, err
+		}
+		results[kodeIndikator] = append(results[kodeIndikator], target)
+	}
+	return results, nil
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Target-only CRUD helpers (ranwal / rankhir / penetapan)
+// Indikator tetap dari renstra; hanya baris di tb_target yang dikelola.
+// ─────────────────────────────────────────────────────────────────
+
+func (repository *SasaranOpdRepositoryImpl) TargetOpdExistsByKey(
+	ctx context.Context, tx *sql.Tx,
+	kodeIndikator, tahun, jenis string,
+) (bool, error) {
+	var count int
+	err := tx.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM tb_target WHERE indikator_id = ? AND tahun = ? AND jenis = ?`,
+		kodeIndikator, tahun, jenis,
+	).Scan(&count)
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+func (repository *SasaranOpdRepositoryImpl) CreateTargetOpdSingle(
+	ctx context.Context, tx *sql.Tx,
+	t domain.Target,
+) (domain.Target, error) {
+	_, err := tx.ExecContext(ctx,
+		`INSERT INTO tb_target (id, indikator_id, target, satuan, tahun, jenis) VALUES (?, ?, ?, ?, ?, ?)`,
+		t.Id, t.IndikatorId, t.Target, t.Satuan, t.Tahun, t.Jenis,
+	)
+	if err != nil {
+		return domain.Target{}, err
+	}
+	return t, nil
+}
+
+func (repository *SasaranOpdRepositoryImpl) FindTargetOpdById(
+	ctx context.Context, tx *sql.Tx,
+	id string,
+) (domain.Target, error) {
+	var t domain.Target
+	err := tx.QueryRowContext(ctx,
+		`SELECT id, indikator_id,
+		        COALESCE(target,'')  AS target,
+		        COALESCE(satuan,'')  AS satuan,
+		        COALESCE(tahun,'')   AS tahun,
+		        COALESCE(jenis,'')   AS jenis
+		 FROM tb_target WHERE id = ?`,
+		id,
+	).Scan(&t.Id, &t.IndikatorId, &t.Target, &t.Satuan, &t.Tahun, &t.Jenis)
+	if err != nil {
+		return domain.Target{}, err
+	}
+	return t, nil
+}
+
+func (repository *SasaranOpdRepositoryImpl) UpdateTargetOpdById(
+	ctx context.Context, tx *sql.Tx,
+	id, targetValue, satuan string,
+) (domain.Target, error) {
+	_, err := tx.ExecContext(ctx,
+		`UPDATE tb_target SET target = ?, satuan = ? WHERE id = ?`,
+		targetValue, satuan, id,
+	)
+	if err != nil {
+		return domain.Target{}, err
+	}
+	return repository.FindTargetOpdById(ctx, tx, id)
+}
+
+func (repository *SasaranOpdRepositoryImpl) DeleteTargetOpdByJenis(
+	ctx context.Context, tx *sql.Tx,
+	kodeIndikator, tahun, jenis string,
+) error {
+	_, err := tx.ExecContext(ctx,
+		`DELETE FROM tb_target WHERE indikator_id = ? AND tahun = ? AND jenis = ?`,
+		kodeIndikator, tahun, jenis,
+	)
+	return err
 }

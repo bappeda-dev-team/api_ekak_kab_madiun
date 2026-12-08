@@ -42,6 +42,10 @@ type IndikatorResponse struct {
 	TipeRealisasi       string           `json:"tipe_realisasi"`
 	JenisRealisasi      string           `json:"jenis_realisasi"`
 	Target              []TargetResponse `json:"target"`
+	// Dual-slot rankhir: target_ranwal + target_rankhir + target_penetapan
+	TargetRanwal    *[]TargetResponse `json:"target_ranwal,omitempty"`
+	TargetRankhir   *[]TargetResponse `json:"target_rankhir,omitempty"`
+	TargetPenetapan *[]TargetResponse `json:"target_penetapan,omitempty"`
 }
 
 type ManualIKResponse struct {
@@ -50,10 +54,12 @@ type ManualIKResponse struct {
 }
 
 type TargetResponse struct {
-	Id     string `json:"id"`
-	Tahun  string `json:"tahun"`
-	Target string `json:"target"`
-	Satuan string `json:"satuan"`
+	Id          string `json:"id"`
+	IndikatorId string `json:"indikator_id"`
+	Tahun       string `json:"tahun"`
+	Target      string `json:"target"`
+	Satuan      string `json:"satuan"`
+	Jenis       string `json:"jenis"`
 }
 
 // SasaranOpdByNipResponse — flat response untuk endpoint FindByNipAndOpd.

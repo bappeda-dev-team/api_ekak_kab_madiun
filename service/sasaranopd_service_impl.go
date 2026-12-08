@@ -976,8 +976,8 @@ func (s *SasaranOpdServiceImpl) FindSasaranRenstra(
 			}
 		}
 	}
-
-	return s.buildSasaranResponse(ctx, tx, kodeOpd, sasaranOpds, tahunAktif)
+	jenisTarget := "renstra"
+	return s.buildSasaranResponse(ctx, tx, kodeOpd, sasaranOpds, tahunAktif, jenisTarget)
 }
 
 func (s *SasaranOpdServiceImpl) FindSasaranRanwal(
@@ -988,11 +988,13 @@ func (s *SasaranOpdServiceImpl) FindSasaranRanwal(
 		return nil, err
 	}
 	defer helper.CommitOrRollback(tx)
-	sasaranOpds, err := s.sasaranOpdRepository.FindSasaranByTahun(ctx, tx, kodeOpd, tahun, jenisPeriode, "ranwal")
+	jenisIndikator := "renstra"
+	jenisTarget := "ranwal"
+	sasaranOpds, err := s.sasaranOpdRepository.FindSasaranByTahun(ctx, tx, kodeOpd, tahun, jenisPeriode, jenisIndikator)
 	if err != nil {
 		return nil, err
 	}
-	return s.buildSasaranResponse(ctx, tx, kodeOpd, sasaranOpds, tahun)
+	return s.buildSasaranResponse(ctx, tx, kodeOpd, sasaranOpds, tahun, jenisTarget)
 }
 func (s *SasaranOpdServiceImpl) FindSasaranRankhir(
 	ctx context.Context, kodeOpd, tahun, jenisPeriode string,
@@ -1002,11 +1004,13 @@ func (s *SasaranOpdServiceImpl) FindSasaranRankhir(
 		return nil, err
 	}
 	defer helper.CommitOrRollback(tx)
-	sasaranOpds, err := s.sasaranOpdRepository.FindSasaranByTahun(ctx, tx, kodeOpd, tahun, jenisPeriode, "rankhir")
+	jenisIndikator := "renstra"
+	jenisTarget := "rankhir"
+	sasaranOpds, err := s.sasaranOpdRepository.FindSasaranByTahun(ctx, tx, kodeOpd, tahun, jenisPeriode, jenisIndikator)
 	if err != nil {
 		return nil, err
 	}
-	return s.buildSasaranResponse(ctx, tx, kodeOpd, sasaranOpds, tahun)
+	return s.buildSasaranResponse(ctx, tx, kodeOpd, sasaranOpds, tahun, jenisTarget)
 }
 
 func (s *SasaranOpdServiceImpl) FindSasaranPenetapan(
@@ -1017,17 +1021,19 @@ func (s *SasaranOpdServiceImpl) FindSasaranPenetapan(
 		return nil, err
 	}
 	defer helper.CommitOrRollback(tx)
-	sasaranOpds, err := s.sasaranOpdRepository.FindSasaranByTahun(ctx, tx, kodeOpd, tahun, jenisPeriode, "penetapan")
+	jenisIndikator := "renstra"
+	jenisTarget := "penetapan"
+	sasaranOpds, err := s.sasaranOpdRepository.FindSasaranByTahun(ctx, tx, kodeOpd, tahun, jenisPeriode, jenisIndikator)
 	if err != nil {
 		return nil, err
 	}
-	return s.buildSasaranResponse(ctx, tx, kodeOpd, sasaranOpds, tahun)
+	return s.buildSasaranResponse(ctx, tx, kodeOpd, sasaranOpds, tahun, jenisTarget)
 }
 
 // Helper bersama untuk build response (menghindari duplikasi)
 func (s *SasaranOpdServiceImpl) buildSasaranResponse(
 	ctx context.Context, tx *sql.Tx,
-	kodeOpd string, sasaranOpds []domain.SasaranOpd, tahunAktif string,
+	kodeOpd string, sasaranOpds []domain.SasaranOpd, tahunAktif, jenisTarget string,
 ) ([]sasaranopd.SasaranOpdResponse, error) {
 	if len(sasaranOpds) == 0 {
 		return []sasaranopd.SasaranOpdResponse{}, nil
@@ -1060,6 +1066,39 @@ func (s *SasaranOpdServiceImpl) buildSasaranResponse(
 		isHideMap = make(map[int]bool) // fallback: semua false
 	}
 	tahunAktifValid := helper.IsValidTahun(tahunAktif)
+	jenisTargets, err := helper.RequiredJenisTargets(jenisTarget)
+	if err != nil {
+		return nil, err
+	}
+	// Kumpulkan kode indikator
+	kodeIndikators := make([]string, 0)
+	seen := make(map[string]struct{})
+
+	for _, so := range sasaranOpds {
+		for _, sas := range so.SasaranOpd {
+			for _, ind := range sas.Indikator {
+				if _, exists := seen[ind.KodeIndikator]; exists {
+					continue
+				}
+
+				seen[ind.KodeIndikator] = struct{}{}
+				kodeIndikators = append(kodeIndikators, ind.KodeIndikator)
+			}
+		}
+	}
+	// Batch fetch berdasarkan jenis target
+	targetCache := make(map[string]map[string][]domain.Target)
+
+	for _, jenis := range jenisTargets {
+		targets, err := s.getTargetWithJenis(
+			ctx, tx, tahunAktif, jenis, kodeIndikators,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		targetCache[jenis] = targets
+	}
 
 	var responses []sasaranopd.SasaranOpdResponse
 	for _, so := range sasaranOpds {
@@ -1088,19 +1127,23 @@ func (s *SasaranOpdServiceImpl) buildSasaranResponse(
 				Indikator:    []sasaranopd.IndikatorResponse{},
 			}
 			for _, ind := range sas.Indikator {
+				kode := ind.KodeIndikator
+
 				indResp := sasaranopd.IndikatorResponse{
-					Id: ind.KodeIndikator, KodeIndikator: ind.KodeIndikator,
+					Id:                  kode,
+					KodeIndikator:       kode,
 					Jenis:               ind.Jenis,
 					DefinisiOperasional: ind.DefinisiOperasional.String,
 					Indikator:           ind.Indikator,
 					RumusPerhitungan:    ind.RumusPerhitungan.String,
 					SumberData:          ind.SumberData.String,
-					Target:              []sasaranopd.TargetResponse{},
-				}
-				for _, t := range ind.Target {
-					indResp.Target = append(indResp.Target, sasaranopd.TargetResponse{
-						Id: t.Id, Tahun: t.Tahun, Target: t.Target, Satuan: t.Satuan,
-					})
+					// Target Renstra
+					Target: s.toTargetResponses(ind.Target),
+
+					// Target tahapan perencanaan
+					TargetRanwal:    s.toOptionalTargetResponses(targetCache, "ranwal", kode),
+					TargetRankhir:   s.toOptionalTargetResponses(targetCache, "rankhir", kode),
+					TargetPenetapan: s.toOptionalTargetResponses(targetCache, "penetapan", kode),
 				}
 				sasResp.Indikator = append(sasResp.Indikator, indResp)
 			}
@@ -1108,6 +1151,10 @@ func (s *SasaranOpdServiceImpl) buildSasaranResponse(
 		}
 		responses = append(responses, resp)
 	}
+	// sort by id pohon
+	sort.Slice(responses, func(i, j int) bool {
+		return responses[i].IdPohon < responses[j].IdPohon
+	})
 	return responses, nil
 }
 
@@ -1329,6 +1376,93 @@ func (s *SasaranOpdServiceImpl) getIndikatorWithFallback(
 	return mergeIndikator(indikatorBaru, indikatorLama), nil
 }
 
+func (s *SasaranOpdServiceImpl) getIndikatorTargetWithJenis(
+	ctx context.Context,
+	tx *sql.Tx,
+	kodeOpd, tahun, jenisTarget string,
+	sasaranOpdIds []int,
+) ([]domain.Indikator, error) {
+	indikatorSasarans, err := s.sasaranOpdRepository.FindIndikatorTargetsRenstraBySasaranIds(ctx, tx, sasaranOpdIds)
+	if err != nil {
+		log.Printf("[ERROR] Error Indikator Renstra: %v", err)
+		return []domain.Indikator{}, err
+	}
+	// kode indikators
+	var kodeIndikators []string
+	for _, ind := range indikatorSasarans {
+		kodeIndikators = append(kodeIndikators, ind.KodeIndikator)
+	}
+	// find target sesuai jenisTarget
+	switch jenisTarget {
+	case "renstra":
+		return indikatorSasarans, nil
+	case "ranwal", "rankhir", "penetapan":
+		targets, err := s.getTargetWithJenis(ctx, tx, tahun, jenisTarget, kodeIndikators)
+		if err != nil {
+			return []domain.Indikator{}, err
+		}
+		for i := range indikatorSasarans {
+			kodeIndikator := indikatorSasarans[i].KodeIndikator
+			indikatorSasarans[i].Target = targets[kodeIndikator]
+		}
+
+		return indikatorSasarans, nil
+	default:
+		return []domain.Indikator{}, fmt.Errorf("Jenis target tidak dikenali: %s", jenisTarget)
+	}
+}
+
+func (s *SasaranOpdServiceImpl) getTargetWithJenis(
+	ctx context.Context,
+	tx *sql.Tx,
+	tahun, jenisTarget string,
+	kodeIndikators []string,
+) (map[string][]domain.Target, error) {
+	if jenisTarget == "ranwal" {
+		jenisTarget = ""
+	}
+	targets, err := s.sasaranOpdRepository.FindTargetByJenisTargetAndKodeIndikators(ctx, tx, tahun, jenisTarget, kodeIndikators)
+	if err != nil {
+		log.Printf("[ERROR] Error Target: %v", err)
+		return nil, fmt.Errorf(
+			"gagal mengambil target %s tahun %s: %w",
+			jenisTarget, tahun, err,
+		)
+	}
+	return targets, nil
+}
+
+func (s *SasaranOpdServiceImpl) toTargetResponses(targets []domain.Target) []sasaranopd.TargetResponse {
+	responses := make([]sasaranopd.TargetResponse, 0, len(targets))
+
+	for _, t := range targets {
+		responses = append(responses, sasaranopd.TargetResponse{
+			Id:          t.Id,
+			IndikatorId: t.IndikatorId,
+			Tahun:       t.Tahun,
+			Target:      t.Target,
+			Satuan:      t.Satuan,
+			Jenis:       t.Jenis,
+		})
+	}
+
+	return responses
+}
+
+func (s *SasaranOpdServiceImpl) toOptionalTargetResponses(
+	targetCache map[string]map[string][]domain.Target,
+	jenis, kodeIndikator string,
+) *[]sasaranopd.TargetResponse {
+	targets, exists := targetCache[jenis]
+	if !exists {
+		return nil
+	}
+
+	responses := s.toTargetResponses(targets[kodeIndikator])
+
+	return &responses
+}
+
 // ─────────────────────────────────────────────────────────────────
 // Lock / Unlock Sasaran OPD Penetapan
 // ─────────────────────────────────────────────────────────────────
@@ -1387,4 +1521,155 @@ func (service *SasaranOpdServiceImpl) FindAllLockSasaranOpd(ctx context.Context,
 		})
 	}
 	return result, nil
+}
+
+// CreateTargetOpdLayer — insert target baru untuk layer ranwal/rankhir/penetapan.
+// Indikator renstra harus sudah ada. Gagal jika target (kode_indikator+tahun+jenis) duplikat.
+func (service *SasaranOpdServiceImpl) CreateTargetOpdLayer(
+	ctx context.Context,
+	jenis string,
+	req sasaranopd.LayerTargetBatchRequest,
+) ([]sasaranopd.TargetResponse, error) {
+	var err error
+	jenis, err = validateOpdLayerJenis(jenis)
+	if err != nil {
+		return nil, err
+	}
+	if len(req.Targets) == 0 {
+		return nil, fmt.Errorf("targets tidak boleh kosong")
+	}
+	tx, err := service.DB.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer helper.CommitOrRollback(tx)
+	responses := make([]sasaranopd.TargetResponse, 0, len(req.Targets))
+	for _, item := range req.Targets {
+		kode := strings.TrimSpace(item.KodeIndikator)
+		tahun := strings.TrimSpace(item.Tahun)
+		if kode == "" {
+			return nil, fmt.Errorf("kode_indikator tidak boleh kosong")
+		}
+		if tahun == "" {
+			return nil, fmt.Errorf("tahun tidak boleh kosong untuk kode_indikator %s", kode)
+		}
+		// Indikator renstra harus sudah ada
+		_, err := service.sasaranOpdRepository.FindIndikatorByKodeIndikator(ctx, tx, kode)
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("indikator '%s' tidak ditemukan di renstra", kode)
+		}
+		if err != nil {
+			return nil, err
+		}
+		// Tolak duplikat
+		exists, err := service.sasaranOpdRepository.TargetOpdExistsByKey(ctx, tx, kode, tahun, jenis)
+		if err != nil {
+			return nil, err
+		}
+		if exists {
+			return nil, fmt.Errorf(
+				"target kode_indikator '%s' tahun %s jenis %s sudah ada, gunakan update",
+				kode, tahun, jenis,
+			)
+		}
+		id := fmt.Sprintf("TRG-OPD-L-%s", uuid.New().String()[:8])
+		saved, err := service.sasaranOpdRepository.CreateTargetOpdSingle(ctx, tx, domain.Target{
+			Id:          id,
+			IndikatorId: kode,
+			Target:      item.Target,
+			Satuan:      item.Satuan,
+			Tahun:       tahun,
+			Jenis:       jenis,
+		})
+		if err != nil {
+			return nil, err
+		}
+		responses = append(responses, sasaranopd.TargetResponse{
+			Id:          saved.Id,
+			IndikatorId: saved.IndikatorId,
+			Tahun:       saved.Tahun,
+			Target:      saved.Target,
+			Satuan:      saved.Satuan,
+			Jenis:       saved.Jenis,
+		})
+	}
+	return responses, nil
+}
+
+// UpdateTargetOpdLayer — update target yang sudah ada berdasarkan ID.
+// Jenis target di DB harus cocok dengan parameter jenis di endpoint.
+func (service *SasaranOpdServiceImpl) UpdateTargetOpdLayer(
+	ctx context.Context,
+	jenis string,
+	req sasaranopd.LayerTargetUpdateBatchRequest,
+) ([]sasaranopd.TargetResponse, error) {
+	var err error
+	jenis, err = validateOpdLayerJenis(jenis)
+	if err != nil {
+		return nil, err
+	}
+	if len(req.Targets) == 0 {
+		return nil, fmt.Errorf("targets tidak boleh kosong")
+	}
+	tx, err := service.DB.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer helper.CommitOrRollback(tx)
+	responses := make([]sasaranopd.TargetResponse, 0, len(req.Targets))
+	for _, item := range req.Targets {
+		id := strings.TrimSpace(item.Id)
+		if id == "" {
+			return nil, fmt.Errorf("id target wajib diisi")
+		}
+		existing, err := service.sasaranOpdRepository.FindTargetOpdById(ctx, tx, id)
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("target id '%s' tidak ditemukan", id)
+		}
+		if err != nil {
+			return nil, err
+		}
+		if existing.Jenis != jenis {
+			return nil, fmt.Errorf(
+				"target id '%s' adalah jenis '%s', tidak bisa diupdate via endpoint jenis '%s'",
+				id, existing.Jenis, jenis,
+			)
+		}
+		saved, err := service.sasaranOpdRepository.UpdateTargetOpdById(ctx, tx, id, item.Target, item.Satuan)
+		if err != nil {
+			return nil, err
+		}
+		responses = append(responses, sasaranopd.TargetResponse{
+			Id:          saved.Id,
+			IndikatorId: saved.IndikatorId,
+			Tahun:       saved.Tahun,
+			Target:      saved.Target,
+			Satuan:      saved.Satuan,
+			Jenis:       saved.Jenis,
+		})
+	}
+	return responses, nil
+}
+
+// DeleteTargetOpdLayer — hapus target berdasarkan kode_indikator + tahun + jenis.
+func (service *SasaranOpdServiceImpl) DeleteTargetOpdLayer(
+	ctx context.Context,
+	kodeIndikator, tahun, jenis string,
+) error {
+	var err error
+	jenis, err = validateOpdLayerJenis(jenis)
+	if err != nil {
+		return err
+	}
+	kodeIndikator = strings.TrimSpace(kodeIndikator)
+	tahun = strings.TrimSpace(tahun)
+	if kodeIndikator == "" || tahun == "" {
+		return fmt.Errorf("kode_indikator dan tahun harus diisi")
+	}
+	tx, err := service.DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer helper.CommitOrRollback(tx)
+	return service.sasaranOpdRepository.DeleteTargetOpdByJenis(ctx, tx, kodeIndikator, tahun, jenis)
 }

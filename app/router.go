@@ -784,6 +784,14 @@ func NewRouter(
 	router.POST("/sasaran_opd/renja/penetapan/indikator/create/:sasaranopdId", sasaranOpdController.CreateIndikatorPenetapan)
 	router.PUT("/sasaran_opd/renja/penetapan/indikator/update/:kodeIndikator", sasaranOpdController.UpdateIndikatorPenetapan)
 
+	// tujuan opd layer target CRUD (target-only, indikator dari renstra)
+	router.POST("/sasaran_opd/rankhir/target/create", sasaranOpdController.CreateTargetRankhirOpdLayer)
+	router.PUT("/sasaran_opd/rankhir/target/update", sasaranOpdController.UpdateTargetRankhirOpdLayer)
+	router.DELETE("/sasaran_opd/rankhir/target/delete/:kode_indikator/:tahun", sasaranOpdController.DeleteTargetRankhirOpdLayer)
+	router.POST("/sasaran_opd/penetapan/target/create", sasaranOpdController.CreateTargetPenetapanOpd)
+	router.PUT("/sasaran_opd/penetapan/target/update", sasaranOpdController.UpdateTargetPenetapanOpd)
+	router.DELETE("/sasaran_opd/penetapan/target/delete/:kode_indikator/:tahun", sasaranOpdController.DeleteTargetPenetapanOpd)
+
 	// PPTK
 	router.GET("/pptk/findall/:kode_opd/:tahun", pptkController.FindAll)
 	// router.GET("/pptk/findall-nip/:nip/:tahun", pptkController.FindAllByNip)

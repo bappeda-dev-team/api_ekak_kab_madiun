@@ -29,6 +29,13 @@ type SasaranOpdController interface {
 	UpdateIndikatorPenetapan(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
 	HideSasaranOpd(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
 	UnhideSasaranOpd(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
+	// TARGET
+	CreateTargetRankhirOpdLayer(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
+	UpdateTargetRankhirOpdLayer(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
+	DeleteTargetRankhirOpdLayer(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
+	CreateTargetPenetapanOpd(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
+	UpdateTargetPenetapanOpd(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
+	DeleteTargetPenetapanOpd(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
 	// Lock / Unlock penetapan sasaran OPD
 	LockSasaranOpd(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
 	UnlockSasaranOpd(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
