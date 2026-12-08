@@ -17,4 +17,5 @@ type IkuRepository interface {
 	// v2 — filter berdasarkan tematik.tahun (bukan range periode)
 	// jenisTarget: "renstra" | "ranwal" | "rankhir" | "penetapan"
 	FindAllPemdaByTematikTahun(ctx context.Context, tx *sql.Tx, tahun, jenisPeriode, jenisTarget string) ([]domain.Indikator, error)
+	FindTargetByJenisTargetAndKodeIndikators(ctx context.Context, tx *sql.Tx, tahun, jenisTarget string, kodeIndikators []string) (map[string][]domain.Target, error)
 }

@@ -826,9 +826,9 @@ ORDER BY indikator_created_at ASC`
 			idx := tahunInt - tahunAwalInt
 			if idx >= 0 && idx < len(item.Target) {
 				item.Target[idx] = domain.Target{
-					Id: strconv.FormatInt(targetId.Int64, 10),
+					Id:          strconv.FormatInt(targetId.Int64, 10),
 					IndikatorId: indikatorId.String,
-					Target: target.String, Satuan: satuan.String,
+					Target:      target.String, Satuan: satuan.String,
 					Tahun: targetTahun.String,
 				}
 			}
@@ -988,6 +988,7 @@ func (repository *IkuRepositoryImpl) FindAllIkuRenja(ctx context.Context, tx *sq
 			if !exists {
 				ikuRow = &domain.Indikator{
 					Id:               indikatorId.String,
+					KodeIndikator:    indikatorId.String,
 					AsalIku:          jenis,
 					ParentOpdId:      helper.GetNullStringValue(parentId),
 					ParentName:       helper.GetNullStringValue(namaParent),
@@ -1042,4 +1043,54 @@ func (repository *IkuRepositoryImpl) FindAllIkuRenja(ctx context.Context, tx *sq
 		return result[i].Indikator < result[j].Indikator
 	})
 	return result, nil
+}
+
+func (repository *IkuRepositoryImpl) FindTargetByJenisTargetAndKodeIndikators(
+	ctx context.Context, tx *sql.Tx,
+	tahun, jenisTarget string, kodeIndikators []string,
+) (map[string][]domain.Target, error) {
+	const op = "iku_repository.FindTargetByJenisTargetAndKodeIndikators"
+
+	if len(kodeIndikators) == 0 {
+		return map[string][]domain.Target{}, nil
+	}
+
+	baseQuery := `
+	    SELECT tr.id,
+		   tr.indikator_id,
+		   tr.target,
+		   tr.satuan,
+		   tr.jenis,
+	           tr.tahun
+	    FROM tb_target tr
+	    WHERE tr.jenis = ? AND tr.tahun = ?
+ 	    AND tr.indikator_id IN (?)
+	`
+	query, args := helper.BuildInQueryString(baseQuery, kodeIndikators)
+	args = append([]any{jenisTarget, tahun}, args...)
+
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: query failed: %w", op, err)
+	}
+	defer rows.Close()
+
+	results := make(map[string][]domain.Target)
+	for rows.Next() {
+		var kodeIndikator string
+		var target domain.Target
+		err := rows.Scan(
+			&target.Id,
+			&kodeIndikator,
+			&target.Target,
+			&target.Satuan,
+			&target.Jenis,
+			&target.Tahun,
+		)
+		if err != nil {
+			return map[string][]domain.Target{}, err
+		}
+		results[kodeIndikator] = append(results[kodeIndikator], target)
+	}
+	return results, nil
 }

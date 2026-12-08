@@ -8,6 +8,8 @@ import (
 	"ekak_kabupaten_madiun/model/web/iku"
 	"ekak_kabupaten_madiun/repository"
 	"errors"
+	"fmt"
+	"log"
 	"sort"
 	"strconv"
 	"strings"
@@ -268,7 +270,7 @@ func (service *IkuServiceImpl) FindAllIkuOpd(ctx context.Context, kodeOpd string
 			TahunAkhir:          item.TahunAkhir,
 			DefinisiOperasional: item.DefinisiOperasional.String,
 			JenisPeriode:        item.JenisPeriode,
-			Target:              targetResponses,
+			Target:              &targetResponses,
 		})
 	}
 
@@ -336,14 +338,36 @@ func (service *IkuServiceImpl) FindAllIkuRenja(ctx context.Context, kodeOpd stri
 		return nil, err
 	}
 	defer helper.CommitOrRollback(tx)
-	indikators, err := service.IkuRepository.FindAllIkuRenja(ctx, tx, kodeOpd, tahun, jenisPeriode, jenisIndikator)
+	jenisTarget := jenisIndikator
+	jenisIndikatorX := "renstra"
+	indikators, err := service.IkuRepository.FindAllIkuRenja(ctx, tx, kodeOpd, tahun, jenisPeriode, jenisIndikatorX)
+	if err != nil {
+		return nil, err
+	}
+	// Kumpulkan kode indikator
+	kodeIndikators := make([]string, 0)
+	seen := make(map[string]struct{})
+
+	for _, ind := range indikators {
+		if _, exists := seen[ind.KodeIndikator]; exists {
+			continue
+		}
+
+		seen[ind.KodeIndikator] = struct{}{}
+		kodeIndikators = append(kodeIndikators, ind.KodeIndikator)
+	}
+	// Batch fetch berdasarkan jenis target
+	targets, err := service.getTargetWithJenis(
+		ctx, tx, tahun, jenisTarget, kodeIndikators,
+	)
 	if err != nil {
 		return nil, err
 	}
 	var responses []iku.IkuOpdResponse
 	for _, item := range indikators {
+		kode := item.KodeIndikator
 		var targetResponses []iku.TargetOpdResponse
-		for _, target := range item.Target {
+		for _, target := range targets[kode] {
 			targetResponses = append(targetResponses, iku.TargetOpdResponse{
 				Target: target.Target,
 				Satuan: target.Satuan,
@@ -364,7 +388,7 @@ func (service *IkuServiceImpl) FindAllIkuRenja(ctx context.Context, kodeOpd stri
 			DefinisiOperasional: item.DefinisiOperasional.String,
 			JenisPeriode:        item.JenisPeriode,
 			Jenis:               jenisIndikator,
-			Target:              targetResponses,
+			Target:              &targetResponses,
 		})
 	}
 	sort.Slice(responses, func(i, j int) bool {
@@ -397,4 +421,24 @@ func (s *IkuServiceImpl) getIndikatorWithFallback(
 	}
 
 	return mergeIndikator(indikatorBaru, indikatorLama), nil
+}
+
+func (s *IkuServiceImpl) getTargetWithJenis(
+	ctx context.Context,
+	tx *sql.Tx,
+	tahun, jenisTarget string,
+	kodeIndikators []string,
+) (map[string][]domain.Target, error) {
+	if jenisTarget == "ranwal" {
+		jenisTarget = ""
+	}
+	targets, err := s.IkuRepository.FindTargetByJenisTargetAndKodeIndikators(ctx, tx, tahun, jenisTarget, kodeIndikators)
+	if err != nil {
+		log.Printf("[ERROR] IKU Error Target: %v", err)
+		return nil, fmt.Errorf(
+			"gagal mengambil target %s tahun %s: %w",
+			jenisTarget, tahun, err,
+		)
+	}
+	return targets, nil
 }
