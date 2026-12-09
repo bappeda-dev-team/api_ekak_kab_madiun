@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"ekak_kabupaten_madiun/helper"
 	"ekak_kabupaten_madiun/model/domain"
 	"fmt"
 	"strings"
@@ -1520,4 +1521,275 @@ func (repository *MatrixRenjaRepositoryImpl) getPenetapanBase(
 		result = append(result, row)
 	}
 	return result, rows.Err()
+}
+
+func (repository *MatrixRenjaRepositoryImpl) GetSubTerpilihByKodeOpdTahun(
+	ctx context.Context,
+	tx *sql.Tx,
+	kodeOpd, tahun string,
+) ([]domain.SubKegiatan, error) {
+	const op = "matrixrenja_repository.GetSubTerpilihByKodeOpdTahun"
+
+	query := `
+        SELECT sub.id,
+               sub.kode_subkegiatan,
+               sub.nama_subkegiatan,
+               rk.id AS rekin_id
+        FROM tb_subkegiatan_terpilih st
+        JOIN tb_rencana_kinerja rk ON st.rekin_id = rk.id
+        JOIN tb_subkegiatan sub ON sub.id = st.subkegiatan_id
+        WHERE rk.kode_opd = ?
+          AND rk.tahun = ?
+    `
+
+	rows, err := tx.QueryContext(ctx, query, kodeOpd, tahun)
+	if err != nil {
+		return nil, fmt.Errorf("%s: query failed: %w", op, err)
+	}
+	defer rows.Close()
+
+	subKegiatans := make([]domain.SubKegiatan, 0)
+
+	for rows.Next() {
+		sub := domain.SubKegiatan{
+			KodeOpd: kodeOpd,
+			Tahun:   tahun,
+		}
+
+		if err := rows.Scan(
+			&sub.Id,
+			&sub.KodeSubKegiatan,
+			&sub.NamaSubKegiatan,
+			&sub.RekinId,
+		); err != nil {
+			return nil, fmt.Errorf("%s: scan failed: %w", op, err)
+		}
+
+		subKegiatans = append(subKegiatans, sub)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: rows iteration failed: %w", op, err)
+	}
+
+	return subKegiatans, nil
+}
+
+// V-ULTIMATE
+func (repository *MatrixRenjaRepositoryImpl) GetRenjaBySubTerpilihs(ctx context.Context, tx *sql.Tx, kodeSubkegiatans []string) ([]domain.SubKegiatanQuery, error) {
+	const op = "matrixrenja_repository.GetRenjaBySubTerpilihs"
+
+	if len(kodeSubkegiatans) == 0 {
+		return nil, nil
+	}
+	baseQuery := `
+	SELECT
+	  u.kode_urusan,
+	  u.nama_urusan,
+	  bu.kode_bidang_urusan,
+	  bu.nama_bidang_urusan,
+	  p.kode_program,
+	  p.nama_program,
+	  k.kode_kegiatan,
+	  k.nama_kegiatan,
+	  s.kode_subkegiatan,
+	  s.nama_subkegiatan
+	FROM tb_subkegiatan s
+	JOIN tb_master_kegiatan k
+	ON k.kode_kegiatan = SUBSTRING_INDEX(s.kode_subkegiatan, '.', 5)
+	JOIN tb_master_program p
+	ON p.kode_program = SUBSTRING_INDEX(s.kode_subkegiatan, '.', 3)
+	JOIN tb_bidang_urusan bu
+	ON bu.kode_bidang_urusan = SUBSTRING_INDEX(s.kode_subkegiatan, '.', 2)
+	JOIN tb_urusan u
+	ON u.kode_urusan = SUBSTRING_INDEX(s.kode_subkegiatan, '.', 1)
+	WHERE s.kode_subkegiatan IN (?)
+	ORDER BY s.kode_subkegiatan
+ 	`
+	query, args := helper.BuildInQueryString(baseQuery, kodeSubkegiatans)
+
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: query failed: %w", op, err)
+	}
+	defer rows.Close()
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: rows iteration failed: %w", op, err)
+	}
+
+	var results []domain.SubKegiatanQuery
+	for rows.Next() {
+		var data domain.SubKegiatanQuery
+		if err := rows.Scan(
+			&data.KodeUrusan,
+			&data.NamaUrusan,
+			&data.KodeBidangUrusan,
+			&data.NamaBidangUrusan,
+			&data.KodeProgram,
+			&data.NamaProgram,
+			&data.KodeKegiatan,
+			&data.NamaKegiatan,
+			&data.KodeSubKegiatan,
+			&data.NamaSubKegiatan,
+		); err != nil {
+			return nil, err
+		}
+		results = append(results, data)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return results, nil
+}
+
+func (r *MatrixRenjaRepositoryImpl) GetIndikatorRenjaByKodeOpdKodes(ctx context.Context, tx *sql.Tx, kodeOpd string, kodes []string) (map[string][]domain.Indikator, error) {
+	const op = "matrixrenja_repository.GetIndikatorRenjaByKodes"
+
+	if len(kodes) == 0 {
+		return map[string][]domain.Indikator{}, nil
+	}
+	baseQuery := `
+	SELECT
+	  ind.id,
+	  ind.kode_indikator,
+	  ind.kode,
+	  ind.kode_opd,
+	  ind.indikator,
+	  ind.jenis
+	FROM tb_indikator_matrix ind
+	WHERE ind.kode_opd = ? AND ind.kode IN (?)
+	ORDER BY ind.id
+ 	`
+	query, args := helper.BuildInQueryString(baseQuery, kodes)
+	args = append([]any{kodeOpd}, args...)
+
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: query failed: %w", op, err)
+	}
+	defer rows.Close()
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: rows iteration failed: %w", op, err)
+	}
+
+	results := make(map[string][]domain.Indikator)
+	for rows.Next() {
+		var data domain.Indikator
+		if err := rows.Scan(
+			&data.Id,
+			&data.KodeIndikator,
+			&data.Kode,
+			&data.KodeOpd,
+			&data.Indikator,
+			&data.Jenis,
+		); err != nil {
+			return nil, err
+		}
+		results[data.Kode] = append(results[data.Kode], data)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return results, nil
+}
+
+func (repository *MatrixRenjaRepositoryImpl) FindTargetByJenisTargetAndKodeIndikators(
+	ctx context.Context, tx *sql.Tx,
+	tahun, jenisTarget string, kodeIndikators []string,
+) (map[string][]domain.Target, error) {
+	const op = "matrixrenja_repository.FindTargetByJenisTargetAndKodeIndikators"
+
+	if len(kodeIndikators) == 0 {
+		return map[string][]domain.Target{}, nil
+	}
+
+	baseQuery := `
+	    SELECT tr.id,
+		   tr.indikator_id,
+		   tr.target,
+		   tr.satuan,
+		   tr.jenis,
+	           tr.tahun
+	    FROM tb_target tr
+	    WHERE tr.jenis = ? AND tr.tahun = ?
+ 	    AND tr.indikator_id IN (?)
+	`
+	query, args := helper.BuildInQueryString(baseQuery, kodeIndikators)
+	args = append([]any{jenisTarget, tahun}, args...)
+
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: query failed: %w", op, err)
+	}
+	defer rows.Close()
+
+	results := make(map[string][]domain.Target)
+	for rows.Next() {
+		var target domain.Target
+		err := rows.Scan(
+			&target.Id,
+			&target.IndikatorId,
+			&target.Target,
+			&target.Satuan,
+			&target.Jenis,
+			&target.Tahun,
+		)
+		if err != nil {
+			return map[string][]domain.Target{}, err
+		}
+		kodeIndikator := target.IndikatorId
+		results[kodeIndikator] = append(results[kodeIndikator], target)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: rows iteration failed: %w", op, err)
+	}
+
+	return results, nil
+}
+
+func (r *MatrixRenjaRepositoryImpl) GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans(ctx context.Context, tx *sql.Tx, kodeOpd, tahun, jenisPagu string, kodeSubkegiatans []string) (map[string]int64, error) {
+	const op = "matrixrenja_repository.GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans"
+
+	if len(kodeSubkegiatans) == 0 {
+		return map[string]int64{}, nil
+	}
+
+	baseQuery := `
+	    SELECT pg.kode_subkegiatan,
+		   pg.pagu
+	    FROM tb_pagu pg
+	    WHERE pg.kode_opd = ? AND pg.jenis = ? AND pg.tahun = ?
+ 	    AND pg.kode_subkegiatan IN (?)
+	`
+	query, args := helper.BuildInQueryString(baseQuery, kodeSubkegiatans)
+	args = append([]any{kodeOpd, jenisPagu, tahun}, args...)
+
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: query failed: %w", op, err)
+	}
+	defer rows.Close()
+
+	results := make(map[string]int64)
+	for rows.Next() {
+		var pagu int64
+		var kodeSubkegiatan string
+		err := rows.Scan(
+			&kodeSubkegiatan,
+			&pagu,
+		)
+		if err != nil {
+			return map[string]int64{}, err
+		}
+		results[kodeSubkegiatan] = pagu
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: rows iteration failed: %w", op, err)
+	}
+
+	return results, nil
 }

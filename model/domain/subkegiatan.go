@@ -9,10 +9,10 @@ type SubKegiatan struct {
 	Id              string
 	KodeSubKegiatan string
 	NamaSubKegiatan string
-	// KodeOpd              string
-	NamaOpd string
-	// Tahun                string
-	RekinId string
+	KodeOpd         string
+	NamaOpd         string
+	Tahun           string
+	RekinId         string
 	// Status               string
 	CreatedAt            time.Time
 	Indikator            []Indikator
@@ -61,7 +61,7 @@ type SubKegiatanQuery struct {
 	TotalAnggaranSubKegiatan int64
 	JenisPagu                string
 	// penetapan: pagu dari tb_pagu jenis='penetapan' (0 jika belum ada)
-	PaguPenetapan  int64
+	PaguPenetapan int64
 	// penetapan: jenis layer indikator ("rankhir" atau "penetapan")
 	JenisIndikator string
 

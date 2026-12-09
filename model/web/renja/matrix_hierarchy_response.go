@@ -2,12 +2,15 @@ package renja
 
 // UrusanDetailResponse — root response GET matrix renja (ranwal, rankhir, penetapan).
 type UrusanDetailResponse struct {
-	KodeOpd         string           `json:"kode_opd"`
-	Tahun           string           `json:"tahun,omitempty"`
-	PaguRanwal      int64            `json:"pagu_total_ranwal,omitempty"`
-	PaguRankhir     int64            `json:"pagu_total_rankhir,omitempty"`
-	PaguPenetapan   int64            `json:"pagu_total_penetapan,omitempty"`
-	Urusan          []UrusanResponse `json:"urusan"`
+	NamaOpd       string           `json:"nama_opd"`
+	KodeOpd       string           `json:"kode_opd"`
+	NipKepalaOpd  string           `json:"nip_kepala_opd"`
+	NamaKepalaOpd string           `json:"nama_kepala_opd"`
+	Tahun         string           `json:"tahun,omitempty"`
+	PaguRanwal    int64            `json:"pagu_total_ranwal,omitempty"`
+	PaguRankhir   int64            `json:"pagu_total_rankhir,omitempty"`
+	PaguPenetapan int64            `json:"pagu_total_penetapan,omitempty"`
+	Urusan        []UrusanResponse `json:"urusan"`
 }
 
 type UrusanResponse struct {
