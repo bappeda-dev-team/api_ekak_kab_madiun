@@ -1173,6 +1173,55 @@ paths:
       tags:
       - Sasaran Opd Renstra
       - IntegrasiKabMadiun
+  /sasaran_pemda/findall/tahun_awal/{tahun_awal}/tahun_akhir/{tahun_akhir}/jenis_periode/{jenis_periode}:
+    get:
+      consumes:
+      - application/json
+      description: Mengambil daftar sasaran pemda beserta pohon kinerja berdasarkan
+        tahun awal, tahun akhir, dan jenis periode.
+      parameters:
+      - description: Tahun awal periode
+        example: "2025"
+        in: path
+        name: tahun_awal
+        required: true
+        type: string
+      - description: Tahun akhir periode
+        example: "2029"
+        in: path
+        name: tahun_akhir
+        required: true
+        type: string
+      - description: Jenis periode
+        example: rpjmd
+        in: path
+        name: jenis_periode
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/web.WebResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/sasaranpemda.SasaranPemdaPenetapanDualResponse'
+                  type: array
+              type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/web.WebResponse'
+      security:
+      - None: []
+      summary: Daftar Sasaran Pemda dengan Pohon Kinerja
+      tags:
+      - Sasaran Pemda Renstra
+      - IntegrasiKabMadiun
   /sasaran_pemda/v2/penetapan/{tahun}:
     get:
       consumes:
@@ -1300,6 +1349,49 @@ paths:
       summary: Tujuan Opd Renstra
       tags:
       - Tujuan Opd Renstra
+      - IntegrasiKabMadiun
+  /tujuan_pemda/findall_with_pokin/{tahun_awal}/{tahun_akhir}/{jenis_periode}:
+    get:
+      consumes:
+      - application/json
+      description: Mendapatkan data Pohon Kinerja berdasarkan tahun awal, tahun akhir,
+        dan jenis periode
+      parameters:
+      - description: Tahun Awal
+        in: path
+        name: tahun_awal
+        required: true
+        type: string
+      - description: Tahun Akhir
+        in: path
+        name: tahun_akhir
+        required: true
+        type: string
+      - description: Jenis Periode (triwulan, semester, tahunan, dll)
+        in: path
+        name: jenis_periode
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/web.WebResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/web.WebResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/web.WebResponse'
+      security:
+      - None: []
+      summary: Get Pokin With Periode Renstra
+      tags:
+      - Tujuan Pemda
       - IntegrasiKabMadiun
   /tujuan_pemda/penetapan/{tahun}:
     get:

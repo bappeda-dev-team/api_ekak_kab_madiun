@@ -748,6 +748,82 @@ const docTemplate = `{
                 }
             }
         },
+        "/sasaran_pemda/findall/tahun_awal/{tahun_awal}/tahun_akhir/{tahun_akhir}/jenis_periode/{jenis_periode}": {
+            "get": {
+                "security": [
+                    {
+                        "None": []
+                    }
+                ],
+                "description": "Mengambil daftar sasaran pemda beserta pohon kinerja berdasarkan tahun awal, tahun akhir, dan jenis periode.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Sasaran Pemda Renstra",
+                    "IntegrasiKabMadiun"
+                ],
+                "summary": "Daftar Sasaran Pemda dengan Pohon Kinerja",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "2025",
+                        "description": "Tahun awal periode",
+                        "name": "tahun_awal",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "2029",
+                        "description": "Tahun akhir periode",
+                        "name": "tahun_akhir",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "rpjmd",
+                        "description": "Jenis periode",
+                        "name": "jenis_periode",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/sasaranpemda.SasaranPemdaPenetapanDualResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/sasaran_pemda/v2/penetapan/{tahun}": {
             "get": {
                 "security": [
@@ -945,6 +1021,70 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/tujuan_pemda/findall_with_pokin/{tahun_awal}/{tahun_akhir}/{jenis_periode}": {
+            "get": {
+                "security": [
+                    {
+                        "None": []
+                    }
+                ],
+                "description": "Mendapatkan data Pohon Kinerja berdasarkan tahun awal, tahun akhir, dan jenis periode",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tujuan Pemda",
+                    "IntegrasiKabMadiun"
+                ],
+                "summary": "Get Pokin With Periode Renstra",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tahun Awal",
+                        "name": "tahun_awal",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tahun Akhir",
+                        "name": "tahun_akhir",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Jenis Periode (triwulan, semester, tahunan, dll)",
+                        "name": "jenis_periode",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/web.WebResponse"
                         }

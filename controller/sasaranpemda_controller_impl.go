@@ -97,6 +97,21 @@ func (c *SasaranPemdaControllerImpl) FindAll(w http.ResponseWriter, r *http.Requ
 	}
 	helper.WriteJSON(w, http.StatusOK, "OK", result)
 }
+
+// FindAllWithPokin godoc
+// @Summary      Daftar Sasaran Pemda dengan Pohon Kinerja
+// @Description  Mengambil daftar sasaran pemda beserta pohon kinerja berdasarkan tahun awal, tahun akhir, dan jenis periode.
+// @Tags         Sasaran Pemda Renstra
+// @Tags         IntegrasiKabMadiun
+// @Accept       json
+// @Produce      json
+// @Param        tahun_awal    path  string  true  "Tahun awal periode"  example(2025)
+// @Param        tahun_akhir   path  string  true  "Tahun akhir periode" example(2029)
+// @Param        jenis_periode path  string  true  "Jenis periode"      example(rpjmd)
+// @Success      200  {object}  web.WebResponse{data=[]sasaranpemda.SasaranPemdaPenetapanDualResponse}
+// @Failure      500  {object}  web.WebResponse
+// @Security     None
+// @Router       /sasaran_pemda/findall/tahun_awal/{tahun_awal}/tahun_akhir/{tahun_akhir}/jenis_periode/{jenis_periode} [get]
 func (c *SasaranPemdaControllerImpl) FindAllWithPokin(w http.ResponseWriter, r *http.Request, params httprouter.Params) {
 	result, err := c.sasaranPemdaService.FindAllWithPokin(
 		r.Context(),

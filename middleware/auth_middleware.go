@@ -53,6 +53,8 @@ func (middleware *AuthMiddleware) ServeHTTP(writer http.ResponseWriter, request 
 		{"/sasaran_pemda/v2/penetapan", "^/sasaran_pemda/v2/penetapan$"},
 		{"/tujuan_opd/renstra", "^/tujuan_opd/renstra$"},
 		{"/tujuan_pemda/penetapan", "^/tujuan_pemda/penetapan$"},
+		{"/tujuan_pemda/findall_with_pokin/:tahun_awal/:tahun_akhir/:jenis_periode", "^/tujuan_pemda/findall_with_pokin/[^/]+/[^/]+/[^/]+$"},
+		{"/sasaran_pemda/findall/tahun_awal/:tahun_awal/tahun_akhir/:tahun_akhir/jenis_periode/:jenis_periode", "^/sasaran_pemda/findall/tahun_awal/[0-9]{4}/tahun_akhir/[0-9]{4}/jenis_periode/[^/]+$"},
 	}
 
 	currentPath := request.URL.Path

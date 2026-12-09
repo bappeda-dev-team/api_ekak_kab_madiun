@@ -265,6 +265,7 @@ func (controller *TujuanPemdaControllerImpl) FindPokinWithPeriode(writer http.Re
 // @Summary Get Pokin With Periode Renstra
 // @Description Mendapatkan data Pohon Kinerja berdasarkan tahun awal, tahun akhir, dan jenis periode
 // @Tags Tujuan Pemda
+// @Tags IntegrasiKabMadiun
 // @Accept json
 // @Produce json
 // @Param tahun_awal path string true "Tahun Awal"
@@ -273,7 +274,7 @@ func (controller *TujuanPemdaControllerImpl) FindPokinWithPeriode(writer http.Re
 // @Success 200 {object} web.WebResponse
 // @Failure 400 {object} web.WebResponse
 // @Failure 500 {object} web.WebResponse
-// @Security     BearerAuth
+// @Security     None
 // @Router /tujuan_pemda/findall_with_pokin/{tahun_awal}/{tahun_akhir}/{jenis_periode} [get]
 func (controller *TujuanPemdaControllerImpl) FindAllWithPokinRenstra(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
 	tahunAwal := params.ByName("tahun_awal")
