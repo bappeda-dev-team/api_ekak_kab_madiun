@@ -1,18 +1,73 @@
-name: Docker Image CI
+name: Perencanaan Service CI
 
 on:
   push:
-    branches: ["main"]
+    branches: ["perencanaan-service"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: perencanaan-service-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: bappeda-dev-team/perencanaan_service
+  VERSION: ${{ github.sha }}
+  BRANCH: ${{ github.ref_name }}
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/perencanaan-service'
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+
+      - name: Log into container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build the Docker image
         run: |
-          docker login --username bappeda-dev-team --password ${{ secrets.GH_PASS }} ghcr.io
-          docker build . --file Dockerfile --tag ghcr.io/bappeda-dev-team/kertas-kerja-backend:latest
-          docker push ghcr.io/bappeda-dev-team/kertas-kerja-backend:latest
-          docker logout
+          docker build . \
+            --file Dockerfile \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$VERSION" \
+            --tag $REGISTRY/$IMAGE_NAME:$VERSION \
+            --tag $REGISTRY/$IMAGE_NAME:$BRANCH
+
+      - name: Publish container image
+        run: |
+          docker push $REGISTRY/$IMAGE_NAME:$VERSION
+          docker push $REGISTRY/$IMAGE_NAME:$BRANCH
+
+  notify:
+    needs: [build]
+    if: always() && needs.build.result != 'skipped'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Notify Discord
+        env:
+          STATUS: ${{ needs.build.result }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [ "$STATUS" = "success" ]; then
+            MSG="✅ Perencanaan Service published: $REGISTRY/$IMAGE_NAME:$VERSION"
+          else
+            MSG="❌ Perencanaan Service: $STATUS - $GITHUB_REPOSITORY @ $GITHUB_SHA"
+          fi
+
+          jq -n --arg content "$MSG" '{content: $content}' |
+            curl --fail-with-body \
+              -H "Content-Type: application/json" \
+              -X POST \
+              --data-binary @- \
+              "$DISCORD_WEBHOOK_URL"
