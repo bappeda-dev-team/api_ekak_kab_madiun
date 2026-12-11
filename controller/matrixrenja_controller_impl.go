@@ -4,6 +4,7 @@ import (
 	"ekak_kabupaten_madiun/helper"
 	"ekak_kabupaten_madiun/model/web"
 	"ekak_kabupaten_madiun/model/web/programkegiatan"
+	"ekak_kabupaten_madiun/model/web/renja"
 	"ekak_kabupaten_madiun/service"
 	"net/http"
 
@@ -34,7 +35,7 @@ func (controller *MatrixRenjaControllerImpl) GetRenjaRanwal(writer http.Response
 	kodeOpd := params.ByName("kode_opd")
 	tahun := params.ByName("tahun")
 	jenisPagu := "renstra"
-	matrixRenjaResponses, err := controller.MatrixRenjaService.GetRenja(request.Context(), kodeOpd, tahun, jenisPagu)
+	matrixRenjaResponse, err := controller.MatrixRenjaService.GetRenja(request.Context(), kodeOpd, tahun, jenisPagu)
 	if err != nil {
 		webResponse := web.WebResponse{
 			Code:   400,
@@ -44,11 +45,14 @@ func (controller *MatrixRenjaControllerImpl) GetRenjaRanwal(writer http.Response
 		helper.WriteToResponseBody(writer, webResponse)
 		return
 	}
+	dataResponse := []renja.RanwalMatrixResponse{
+		matrixRenjaResponse,
+	}
 
 	webResponse := web.WebResponse{
 		Code:   200,
 		Status: "OK",
-		Data:   matrixRenjaResponses,
+		Data:   dataResponse,
 	}
 	helper.WriteToResponseBody(writer, webResponse)
 }
