@@ -642,13 +642,41 @@ func (service *TujuanPemdaServiceImpl) toTujuanPemdaResponse(
 		NamaTematik: pokinData.NamaPohon,
 		JenisPohon:  tp.JenisPohon,
 		PeriodeId:   tp.PeriodeId,
-		Periode: tujuanpemda.PeriodeResponse{
-			TahunAwal:    tp.Periode.TahunAwal,
-			TahunAkhir:   tp.Periode.TahunAkhir,
-			JenisPeriode: tp.Periode.JenisPeriode,
-		},
-		Indikator: buildIndikatorResponses(tp.IndikatorPemda),
+		Periode:     periodeResponseFromTujuanPemda(tp),
+		Indikator:   buildIndikatorResponses(tp.IndikatorPemda),
 	}, nil
+}
+
+func periodeResponseFromTujuanPemda(tp domain.TujuanPemda) tujuanpemda.PeriodeResponse {
+	ta, tk, jp := tp.Periode.TahunAwal, tp.Periode.TahunAkhir, tp.Periode.JenisPeriode
+	if ta == "" {
+		ta = tp.TahunAwalPeriode
+	}
+	if tk == "" {
+		tk = tp.TahunAkhirPeriode
+	}
+	if jp == "" {
+		jp = tp.JenisPeriode
+	}
+	return tujuanpemda.PeriodeResponse{
+		TahunAwal:    ta,
+		TahunAkhir:   tk,
+		JenisPeriode: jp,
+	}
+}
+
+func enrichTujuanPemdaPenetapanDualMeta(
+	resp *tujuanpemda.TujuanPemdaPenetapanDualResponse, tp domain.TujuanPemda, jenisPeriodeFallback string,
+) {
+	pr := periodeResponseFromTujuanPemda(tp)
+	if pr.JenisPeriode == "" {
+		pr.JenisPeriode = strings.TrimSpace(jenisPeriodeFallback)
+	}
+	resp.PokinId = tp.TematikId
+	resp.TahunAwal = pr.TahunAwal
+	resp.TahunAkhir = pr.TahunAkhir
+	resp.JenisPeriode = pr.JenisPeriode
+	resp.Periode = pr
 }
 
 func hasRealTarget(t domain.TargetPemda) bool {
@@ -1370,7 +1398,7 @@ func (s *TujuanPemdaServiceImpl) FindTujuanPemdaPenetapanDual(
 	isHideMap, _ := s.TujuanPemdaRepository.GetIsHideByTujuanPemdaIds(ctx, tx, ids)
 	responses := make([]tujuanpemda.TujuanPemdaPenetapanDualResponse, 0, len(list))
 	for _, tp := range list {
-		resp, err := s.toTujuanPemdaPenetapanDualResponse(ctx, tx, tp, isLocked)
+		resp, err := s.toTujuanPemdaPenetapanDualResponse(ctx, tx, tp, isLocked, jenisPeriode)
 		if err != nil {
 			return nil, err
 		}
@@ -1534,7 +1562,7 @@ func (s *TujuanPemdaServiceImpl) FindTujuanPemdaPenetapanDualV2(
 	isHideMap, _ := s.TujuanPemdaRepository.GetIsHideByTujuanPemdaIds(ctx, tx, ids)
 	responses := make([]tujuanpemda.TujuanPemdaPenetapanDualResponse, 0, len(baseList))
 	for _, tp := range baseList {
-		resp, err := s.toTujuanPemdaPenetapanDualResponse(ctx, tx, tp, isLocked)
+		resp, err := s.toTujuanPemdaPenetapanDualResponse(ctx, tx, tp, isLocked, jenisPeriode)
 		if err != nil {
 			return nil, err
 		}
@@ -1705,7 +1733,7 @@ func (s *TujuanPemdaServiceImpl) toTujuanPemdaRankhirDualResponse(
 	}, nil
 }
 func (s *TujuanPemdaServiceImpl) toTujuanPemdaPenetapanDualResponse(
-	ctx context.Context, tx *sql.Tx, tp domain.TujuanPemda, isLocked bool,
+	ctx context.Context, tx *sql.Tx, tp domain.TujuanPemda, isLocked bool, jenisPeriodeFallback string,
 ) (tujuanpemda.TujuanPemdaPenetapanDualResponse, error) {
 	base, err := s.toTujuanPemdaResponse(ctx, tx, tp)
 	if err != nil {
@@ -1727,14 +1755,16 @@ func (s *TujuanPemdaServiceImpl) toTujuanPemdaPenetapanDualResponse(
 			TargetPenetapan:     toTargetDualSlice(penetapan),
 		})
 	}
-	return tujuanpemda.TujuanPemdaPenetapanDualResponse{
+	resp := tujuanpemda.TujuanPemdaPenetapanDualResponse{
 		Id: base.Id, IdVisi: base.IdVisi, Visi: base.Visi,
 		IdMisi: base.IdMisi, Misi: base.Misi,
 		TujuanPemda: base.TujuanPemda, TematikId: base.TematikId,
-		NamaTematik: base.NamaTematik, Periode: base.Periode,
-		IsLock:    isLocked,
-		Indikator: indikators,
-	}, nil
+		NamaTematik: base.NamaTematik,
+		IsLock:      isLocked,
+		Indikator:   indikators,
+	}
+	enrichTujuanPemdaPenetapanDualMeta(&resp, tp, jenisPeriodeFallback)
+	return resp, nil
 }
 
 // ── Public API lock ─────────────────────────────────────────────
