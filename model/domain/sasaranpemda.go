@@ -3,10 +3,13 @@ package domain
 type SasaranPemda struct {
 	Id              int
 	TujuanPemdaId   int
-	SubtemaId       int
-	IsActive        bool
 	TujuanPemdaText string
+	SubtemaId       int
 	NamaSubtema     string
+	TematikId       int
+	NamaTematik     string
+	TahunPokin      string
+	IsActive        bool
 	SasaranPemda    string
 	JenisPohon      string
 	PeriodeId       int

@@ -1314,10 +1314,32 @@ func (r *SasaranPemdaRepositoryImpl) FindAllByTematikTahun(
 			tahun,        // pk_anc3.tahun
 		}
 	}
+	// Kolom tambahan: nama_subtematik (pk_sub), tujuan_text (tp),
+	// tematik_id/nama_tematik/tahun_pokin dari ancestor level_pohon=0.
 	query := fmt.Sprintf(`
 		SELECT
 			sp.id, sp.tujuan_pemda_id, sp.subtema_id, sp.sasaran_pemda, sp.periode_id,
 			COALESCE(p.tahun_awal,''), COALESCE(p.tahun_akhir,''), COALESCE(p.jenis_periode,''),
+			COALESCE(pk_sub.nama_pohon,'') AS nama_subtematik,
+			COALESCE(tp.tujuan_pemda,'') AS tujuan_text,
+			CASE
+				WHEN pk_anc1.level_pohon=0 THEN pk_anc1.id
+				WHEN pk_anc2.level_pohon=0 THEN pk_anc2.id
+				WHEN pk_anc3.level_pohon=0 THEN pk_anc3.id
+				ELSE 0
+			END AS tematik_id,
+			CASE
+				WHEN pk_anc1.level_pohon=0 THEN COALESCE(pk_anc1.nama_pohon,'')
+				WHEN pk_anc2.level_pohon=0 THEN COALESCE(pk_anc2.nama_pohon,'')
+				WHEN pk_anc3.level_pohon=0 THEN COALESCE(pk_anc3.nama_pohon,'')
+				ELSE ''
+			END AS nama_tematik,
+			CASE
+				WHEN pk_anc1.level_pohon=0 THEN COALESCE(pk_anc1.tahun,'')
+				WHEN pk_anc2.level_pohon=0 THEN COALESCE(pk_anc2.tahun,'')
+				WHEN pk_anc3.level_pohon=0 THEN COALESCE(pk_anc3.tahun,'')
+				ELSE ''
+			END AS tahun_pokin,
 			COALESCE(i.id, 0),
 			COALESCE(i.kode_indikator,''),
 			COALESCE(i.indikator,''),
@@ -1332,6 +1354,7 @@ func (r *SasaranPemdaRepositoryImpl) FindAllByTematikTahun(
 		LEFT JOIN tb_pohon_kinerja pk_anc1 ON pk_anc1.id=pk_sub.parent
 		LEFT JOIN tb_pohon_kinerja pk_anc2 ON pk_anc2.id=pk_anc1.parent
 		LEFT JOIN tb_pohon_kinerja pk_anc3 ON pk_anc3.id=pk_anc2.parent
+		LEFT JOIN tb_tujuan_pemda tp ON sp.tujuan_pemda_id=tp.id
 		LEFT JOIN tb_indikator_matrix_pemda i
 			ON sp.id=i.sasaran_pemda_id
 			AND (i.jenis='renstra' OR i.jenis='' OR i.jenis IS NULL)
@@ -1355,16 +1378,19 @@ func (r *SasaranPemdaRepositoryImpl) FindAllByTematikTahun(
 	indMap := make(map[string]*domain.IndikatorPemda)
 	for rows.Next() {
 		var (
-			spId, tujuanPemdaId, subtemaId, periodeId           int
-			sasaranText, tahunAwal, tahunAkhir, jenisPeriodeCol string
-			indDbId                                             int
-			kodeIndikator, indText, rumus, sumber, definisi     string
-			targetDbId                                          int
-			targetValue, targetSatuan, targetTahun, targetJenis string
+			spId, tujuanPemdaId, subtemaId, periodeId, tematikId int
+			sasaranText, tahunAwal, tahunAkhir, jenisPeriodeCol   string
+			namaSubtematik, tujuanText, namaTematik, tahunPokin   string
+			indDbId                                               int
+			kodeIndikator, indText, rumus, sumber, definisi       string
+			targetDbId                                            int
+			targetValue, targetSatuan, targetTahun, targetJenis   string
 		)
 		if err := rows.Scan(
 			&spId, &tujuanPemdaId, &subtemaId, &sasaranText,
 			&periodeId, &tahunAwal, &tahunAkhir, &jenisPeriodeCol,
+			&namaSubtematik, &tujuanText,
+			&tematikId, &namaTematik, &tahunPokin,
 			&indDbId, &kodeIndikator, &indText, &rumus, &sumber, &definisi,
 			&targetDbId, &targetValue, &targetSatuan, &targetTahun, &targetJenis,
 		); err != nil {
@@ -1373,7 +1399,10 @@ func (r *SasaranPemdaRepositoryImpl) FindAllByTematikTahun(
 		if _, exists := sasaranMap[spId]; !exists {
 			sasaranMap[spId] = &domain.SasaranPemda{
 				Id: spId, TujuanPemdaId: tujuanPemdaId,
-				SubtemaId: subtemaId, SasaranPemda: sasaranText,
+				TujuanPemdaText: tujuanText,
+				SubtemaId: subtemaId, NamaSubtema: namaSubtematik,
+				TematikId: tematikId, NamaTematik: namaTematik, TahunPokin: tahunPokin,
+				SasaranPemda: sasaranText,
 				PeriodeId: periodeId,
 				Periode:   domain.Periode{TahunAwal: tahunAwal, TahunAkhir: tahunAkhir, JenisPeriode: jenisPeriodeCol},
 				Indikator: []domain.IndikatorPemda{},

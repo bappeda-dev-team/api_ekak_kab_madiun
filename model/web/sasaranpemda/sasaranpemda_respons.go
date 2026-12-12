@@ -97,8 +97,15 @@ type IndikatorPenetapanDualResponse struct {
 	TargetPenetapan     []TargetResponse `json:"target_penetapan"`
 }
 type SasaranPemdaPenetapanDualResponse struct {
-	Id           int                              `json:"id"`
-	SasaranPemda string                           `json:"sasaran_pemda"`
-	Periode      PeriodeResponse                  `json:"periode"`
-	Indikator    []IndikatorPenetapanDualResponse `json:"indikator"`
+	Id             int                              `json:"id"`
+	SasaranPemda   string                           `json:"sasaran_pemda"`
+	TahunPokin     string                           `json:"tahun_pokin"`
+	TematikId      int                              `json:"tematik_id,omitempty"`
+	NamaTematik    string                           `json:"nama_tematik,omitempty"`
+	SubtematikId   int                              `json:"subtematik_id,omitempty"`
+	NamaSubtematik string                           `json:"nama_subtematik,omitempty"`
+	TujuanId       int                              `json:"tujuan_id,omitempty"`
+	Tujuan         string                           `json:"tujuan,omitempty"`
+	Periode        PeriodeResponse                  `json:"periode"`
+	Indikator      []IndikatorPenetapanDualResponse `json:"indikator"`
 }
