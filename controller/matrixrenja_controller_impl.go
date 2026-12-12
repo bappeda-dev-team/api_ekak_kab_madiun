@@ -34,7 +34,7 @@ func NewMatrixRenjaControllerImpl(matrixRenjaService service.MatrixRenjaService)
 func (controller *MatrixRenjaControllerImpl) GetRenjaRanwal(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
 	kodeOpd := params.ByName("kode_opd")
 	tahun := params.ByName("tahun")
-	jenisPagu := "renstra"
+	jenisPagu := "ranwal"
 	matrixRenjaResponse, err := controller.MatrixRenjaService.GetRenja(request.Context(), kodeOpd, tahun, jenisPagu)
 	if err != nil {
 		webResponse := web.WebResponse{

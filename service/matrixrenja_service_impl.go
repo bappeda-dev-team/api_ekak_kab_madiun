@@ -38,10 +38,7 @@ func NewMatrixRenjaServiceImpl(
 }
 
 type RenjaHierarchyData struct {
-	Indikator          map[string][]renja.IndikatorMatrixResponse
-	IndikatorRanwal    map[string][]renja.IndikatorMatrixResponse
-	IndikatorRankhir   map[string][]renja.IndikatorMatrixResponse
-	IndikatorPenetapan map[string][]renja.IndikatorMatrixResponse
+	Indikator map[string][]renja.IndikatorMatrixResponse
 
 	PaguRanwal    map[string]int64
 	PaguRankhir   map[string]int64
@@ -150,7 +147,8 @@ func (service *MatrixRenjaServiceImpl) GetRenja(ctx context.Context, kodeOpd, ta
 	indikatorRanwal := service.mapIndikatorWithTargets(
 		indikatorRenjas, targetIndikators,
 	)
-	paguRenjas, err := service.MatrixRenjaRepository.GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans(ctx, tx, kodeOpd, tahun, jenisPagu, kodeSubkegiatans)
+	jenisPaguX := "renstra"
+	paguRenjas, err := service.MatrixRenjaRepository.GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans(ctx, tx, kodeOpd, tahun, jenisPaguX, kodeSubkegiatans)
 	if err != nil {
 		return renja.RanwalMatrixResponse{}, err
 	}
@@ -162,8 +160,8 @@ func (service *MatrixRenjaServiceImpl) GetRenja(ctx context.Context, kodeOpd, ta
 	hierarchyResponse := service.buildRenjaHierarchy(
 		renjas,
 		RenjaHierarchyData{
-			IndikatorRanwal: indikatorRanwal,
-			PaguRanwal:      paguRenjas,
+			Indikator:  indikatorRanwal,
+			PaguRanwal: paguRenjas,
 		},
 	)
 	responses := renja.RanwalMatrixResponse{
@@ -196,15 +194,55 @@ func (s *MatrixRenjaServiceImpl) mapIndikatorWithTargets(
 			len(indikators),
 		)
 
+		// Nama indikator -> index pada responses
+		indikatorIndex := make(map[string]int)
+
 		for _, indikator := range indikators {
+			nama := strings.TrimSpace(indikator.Indikator)
+			if nama == "" {
+				continue
+			}
+
+			// Buat indikator jika belum tersedia
+			idx, exists := indikatorIndex[nama]
+			if !exists {
+				targetResponses := make(
+					[]renja.TargetLayerResponse, 0,
+				)
+
+				responses = append(
+					responses,
+					renja.IndikatorMatrixResponse{
+						KodeIndikator: indikator.KodeIndikator,
+						Indikator:     nama,
+						TargetRanwals: &targetResponses,
+					},
+				)
+
+				idx = len(responses) - 1
+				indikatorIndex[nama] = idx
+			}
+
+			indikatorResponse := &responses[idx]
+
+			// ambil target berdasarkan kode indikator asli
 			targets := targetMap[indikator.KodeIndikator]
-			targetResponses := make(
-				[]renja.TargetLayerResponse, 0, len(targets),
-			)
 
 			for _, target := range targets {
-				targetResponses = append(
-					targetResponses,
+				if strings.TrimSpace(target.IndikatorId) == "" {
+					continue
+				}
+
+				if strings.TrimSpace(target.Target) == "-" {
+					continue
+				}
+
+				if target.IndikatorId != indikator.KodeIndikator {
+					continue
+				}
+
+				*indikatorResponse.TargetRanwals = append(
+					*indikatorResponse.TargetRanwals,
 					renja.TargetLayerResponse{
 						Id:          target.Id,
 						IndikatorId: target.IndikatorId,
@@ -214,18 +252,9 @@ func (s *MatrixRenjaServiceImpl) mapIndikatorWithTargets(
 						Jenis:       target.Jenis,
 					},
 				)
+
 			}
-
-			responses = append(
-				responses,
-				renja.IndikatorMatrixResponse{
-					KodeIndikator: indikator.KodeIndikator,
-					Indikator:     indikator.Indikator,
-					TargetRanwals: &targetResponses,
-				},
-			)
 		}
-
 		result[kode] = responses
 	}
 
@@ -253,7 +282,6 @@ func (s *MatrixRenjaServiceImpl) buildRenjaHierarchy(
 				Kode:         r.KodeUrusan,
 				Nama:         r.NamaUrusan,
 				Jenis:        "urusans",
-				PaguRanwal:   500,
 				BidangUrusan: make([]renja.BidangUrusanResponse, 0),
 			})
 			ur = len(responses) - 1
@@ -286,11 +314,11 @@ func (s *MatrixRenjaServiceImpl) buildRenjaHierarchy(
 			bidang.Program = append(
 				bidang.Program,
 				renja.ProgramResponse{
-					Kode:            kodeProgram,
-					Nama:            r.NamaProgram,
-					Jenis:           "programs",
-					IndikatorRanwal: data.IndikatorRanwal[kodeProgram],
-					Kegiatan:        make([]renja.KegiatanResponse, 0),
+					Kode:      kodeProgram,
+					Nama:      r.NamaProgram,
+					Jenis:     "programs",
+					Indikator: data.Indikator[kodeProgram],
+					Kegiatan:  make([]renja.KegiatanResponse, 0),
 				},
 			)
 
@@ -306,11 +334,11 @@ func (s *MatrixRenjaServiceImpl) buildRenjaHierarchy(
 			program.Kegiatan = append(
 				program.Kegiatan,
 				renja.KegiatanResponse{
-					Kode:            kodeKegiatan,
-					Nama:            r.NamaKegiatan,
-					Jenis:           "kegiatans",
-					IndikatorRanwal: data.IndikatorRanwal[kodeKegiatan],
-					SubKegiatan:     make([]renja.SubKegiatanResponse, 0),
+					Kode:        kodeKegiatan,
+					Nama:        r.NamaKegiatan,
+					Jenis:       "kegiatans",
+					Indikator:   data.Indikator[kodeKegiatan],
+					SubKegiatan: make([]renja.SubKegiatanResponse, 0),
 				},
 			)
 
@@ -331,11 +359,11 @@ func (s *MatrixRenjaServiceImpl) buildRenjaHierarchy(
 		kegiatan.SubKegiatan = append(
 			kegiatan.SubKegiatan,
 			renja.SubKegiatanResponse{
-				Kode:            kodeSubkegiatan,
-				Nama:            r.NamaSubKegiatan,
-				Jenis:           "subkegiatans",
-				IndikatorRanwal: data.IndikatorRanwal[kodeSubkegiatan],
-				PaguRanwal:      paguRanwal,
+				Kode:       kodeSubkegiatan,
+				Nama:       r.NamaSubKegiatan,
+				Jenis:      "subkegiatans",
+				Indikator:  data.Indikator[kodeSubkegiatan],
+				PaguRanwal: paguRanwal,
 			},
 		)
 
