@@ -639,6 +639,7 @@ func (service *TujuanPemdaServiceImpl) toTujuanPemdaResponse(
 		Misi:        misiPemda.Misi,
 		TujuanPemda: tp.TujuanPemda,
 		TematikId:   tp.TematikId,
+		TahunPokin:  pokinData.Tahun,
 		NamaTematik: pokinData.NamaPohon,
 		JenisPohon:  tp.JenisPohon,
 		PeriodeId:   tp.PeriodeId,
@@ -1756,9 +1757,14 @@ func (s *TujuanPemdaServiceImpl) toTujuanPemdaPenetapanDualResponse(
 		})
 	}
 	resp := tujuanpemda.TujuanPemdaPenetapanDualResponse{
-		Id: base.Id, IdVisi: base.IdVisi, Visi: base.Visi,
-		IdMisi: base.IdMisi, Misi: base.Misi,
-		TujuanPemda: base.TujuanPemda, TematikId: base.TematikId,
+		Id:          base.Id,
+		IdVisi:      base.IdVisi,
+		Visi:        base.Visi,
+		IdMisi:      base.IdMisi,
+		Misi:        base.Misi,
+		TujuanPemda: base.TujuanPemda,
+		TahunPokin:  base.TahunPokin,
+		TematikId:   base.TematikId,
 		NamaTematik: base.NamaTematik,
 		IsLock:      isLocked,
 		Indikator:   indikators,

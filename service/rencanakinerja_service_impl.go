@@ -1283,8 +1283,6 @@ func (service *RencanaKinerjaServiceImpl) CreateRekinLevel1(ctx context.Context,
 		Indikator:            make([]domain.Indikator, len(request.Indikator)),
 	}
 
-	log.Printf("RencanaKinerja dibuat dengan ID: %s", customId)
-
 	for i, indikatorRequest := range request.Indikator {
 		indikatorRandomDigits := fmt.Sprintf("%05d", uuid.New().ID()%100000)
 		indikatorId := fmt.Sprintf("IND-REKIN-%s", indikatorRandomDigits)

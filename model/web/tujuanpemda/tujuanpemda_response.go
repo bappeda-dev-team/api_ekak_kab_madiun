@@ -7,6 +7,7 @@ type TujuanPemdaResponse struct {
 	IdMisi      int                 `json:"id_misi,omitempty"`
 	Misi        string              `json:"misi,omitempty"`
 	TujuanPemda string              `json:"tujuan_pemda"`
+	TahunPokin  string              `json:"tahun_pokin"`
 	TematikId   int                 `json:"tematik_id,omitempty"`
 	NamaTematik string              `json:"nama_tematik,omitempty"`
 	JenisPohon  string              `json:"jenis_pohon,omitempty"`
@@ -130,20 +131,21 @@ type IndikatorPenetapanDualResponse struct {
 	TargetPenetapan     []TargetDualResponse `json:"target_penetapan"`
 }
 type TujuanPemdaPenetapanDualResponse struct {
-	Id          int                              `json:"id"`
-	IdVisi      int                              `json:"id_visi,omitempty"`
-	Visi        string                           `json:"visi,omitempty"`
-	IdMisi      int                              `json:"id_misi,omitempty"`
-	Misi        string                           `json:"misi,omitempty"`
-	TujuanPemda string                           `json:"tujuan_pemda"`
-	TematikId   int                              `json:"tematik_id,omitempty"`
-	PokinId     int                              `json:"pokin_id,omitempty"`
-	NamaTematik string                           `json:"nama_tematik,omitempty"`
-	TahunAwal   string                           `json:"tahun_awal"`
-	TahunAkhir  string                           `json:"tahun_akhir"`
-	JenisPeriode string                          `json:"jenis_periode"`
-	IsLock      bool                             `json:"is_lock"`
-	IsHide      bool                             `json:"is_hide"`
-	Periode     PeriodeResponse                  `json:"periode"`
-	Indikator   []IndikatorPenetapanDualResponse `json:"indikator"`
+	Id           int                              `json:"id"`
+	IdVisi       int                              `json:"id_visi,omitempty"`
+	Visi         string                           `json:"visi,omitempty"`
+	IdMisi       int                              `json:"id_misi,omitempty"`
+	Misi         string                           `json:"misi,omitempty"`
+	TujuanPemda  string                           `json:"tujuan_pemda"`
+	TematikId    int                              `json:"tematik_id,omitempty"`
+	TahunPokin   string                           `json:"tahun_pokin"`
+	PokinId      int                              `json:"pokin_id,omitempty"`
+	NamaTematik  string                           `json:"nama_tematik,omitempty"`
+	TahunAwal    string                           `json:"tahun_awal"`
+	TahunAkhir   string                           `json:"tahun_akhir"`
+	JenisPeriode string                           `json:"jenis_periode"`
+	IsLock       bool                             `json:"is_lock"`
+	IsHide       bool                             `json:"is_hide"`
+	Periode      PeriodeResponse                  `json:"periode"`
+	Indikator    []IndikatorPenetapanDualResponse `json:"indikator"`
 }
