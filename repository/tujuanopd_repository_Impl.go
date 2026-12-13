@@ -41,8 +41,8 @@ func (repository *TujuanOpdRepositoryImpl) Create(ctx context.Context, tx *sql.T
 	tujuanOpd.Id = int(id)
 	for _, indikator := range tujuanOpd.Indikator {
 		scriptIndikator := `INSERT INTO tb_indikator_matrix
-            (kode_indikator, tujuan_opd_id, indikator, rumus_perhitungan, sumber_data, definisi_operasional, jenis, tipe_realisasi, jenis_realisasi)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            (kode_indikator, tujuan_opd_id, indikator, rumus_perhitungan, sumber_data, definisi_operasional, jenis)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`
 		_, err := tx.ExecContext(ctx, scriptIndikator,
 			indikator.KodeIndikator,
 			id,
@@ -51,8 +51,6 @@ func (repository *TujuanOpdRepositoryImpl) Create(ctx context.Context, tx *sql.T
 			indikator.SumberData,
 			indikator.DefinisiOperasional,
 			indikator.Jenis,
-			indikator.TipeRealisasi,
-			indikator.JenisRealisasi,
 		)
 		if err != nil {
 			return domain.TujuanOpd{}, err
@@ -91,10 +89,10 @@ func (repository *TujuanOpdRepositoryImpl) Update(ctx context.Context, tx *sql.T
 			_, err = tx.ExecContext(ctx, `
                 UPDATE tb_indikator_matrix
                 SET indikator=?, rumus_perhitungan=?, sumber_data=?,
-                    definisi_operasional=?, jenis=?, tipe_realisasi=?, jenis_realisasi=?
+                    definisi_operasional=?, jenis=?
                 WHERE id=? AND tujuan_opd_id=?`,
 				ind.Indikator, ind.RumusPerhitungan, ind.SumberData,
-				ind.DefinisiOperasional, ind.Jenis, ind.TipeRealisasi, ind.JenisRealisasi, ind.Id, tujuanOpd.Id)
+				ind.DefinisiOperasional, ind.Jenis, ind.Id, tujuanOpd.Id)
 			if err != nil {
 				return err
 			}
@@ -104,10 +102,10 @@ func (repository *TujuanOpdRepositoryImpl) Update(ctx context.Context, tx *sql.T
 			res, err := tx.ExecContext(ctx, `
                 INSERT INTO tb_indikator_matrix
                     (kode_indikator, tujuan_opd_id, indikator, rumus_perhitungan,
-                     sumber_data, definisi_operasional, jenis, tipe_realisasi, jenis_realisasi)
+                     sumber_data, definisi_operasional, jenis)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				kodeInd, tujuanOpd.Id, ind.Indikator, ind.RumusPerhitungan,
-				ind.SumberData, ind.DefinisiOperasional, ind.Jenis, ind.TipeRealisasi, ind.JenisRealisasi)
+				ind.SumberData, ind.DefinisiOperasional, ind.Jenis)
 			if err != nil {
 				return err
 			}
@@ -888,8 +886,6 @@ func (repository *TujuanOpdRepositoryImpl) FindAllByTahun(
         im_tg.sumber_data,
         im_tg.definisi_operasional,
         im_tg.indikator_jenis,
-        im_tg.tipe_realisasi,
-        im_tg.jenis_realisasi,
         im_tg.target_id,
         im_tg.target_value,
         im_tg.satuan,
@@ -905,8 +901,6 @@ func (repository *TujuanOpdRepositoryImpl) FindAllByTahun(
             COALESCE(im.sumber_data, '')           AS sumber_data,
             COALESCE(im.definisi_operasional, '')  AS definisi_operasional,
             COALESCE(im.jenis, '')                 AS indikator_jenis,
-            COALESCE(im.tipe_realisasi, '')        AS tipe_realisasi,
-            COALESCE(im.jenis_realisasi, '')       AS jenis_realisasi,
             tg.id                                  AS target_id,
             tg.target                              AS target_value,
             tg.satuan,
@@ -947,8 +941,6 @@ func (repository *TujuanOpdRepositoryImpl) FindAllByTahun(
 			sumberData          sql.NullString
 			definisiOperasional sql.NullString // NEW
 			indikatorJenis      sql.NullString // im.jenis
-			tipeRealisasi       sql.NullString // NEW
-			jenisRealisasi      sql.NullString // NEW
 			targetId            sql.NullString
 			targetValue         sql.NullString
 			satuan              sql.NullString
@@ -969,8 +961,6 @@ func (repository *TujuanOpdRepositoryImpl) FindAllByTahun(
 			&sumberData,
 			&definisiOperasional, // NEW
 			&indikatorJenis,
-			&tipeRealisasi,
-			&jenisRealisasi,
 			&targetId,
 			&targetValue,
 			&satuan,
@@ -1004,8 +994,6 @@ func (repository *TujuanOpdRepositoryImpl) FindAllByTahun(
 					SumberData:          sumberData,
 					DefinisiOperasional: definisiOperasional, // NEW
 					Jenis:               indikatorJenis.String,
-					TipeRealisasi:       tipeRealisasi,
-					JenisRealisasi:      jenisRealisasi,
 					TujuanOpdId:         tujuanId,
 					Target:              []domain.Target{},
 				})
@@ -1837,7 +1825,6 @@ func (repository *TujuanOpdRepositoryImpl) FindIndikatorTargetsRenstraByTujuanId
 		SELECT ind.kode_indikator, ind.indikator, ind.tujuan_opd_id,
                      ind.rumus_perhitungan, ind.sumber_data,
                      ind.definisi_operasional,
-		     ind.tipe_realisasi, ind.jenis_realisasi,
                      tar.id, tar.target, tar.satuan, tar.tahun, tar.jenis
 		FROM tb_indikator_matrix ind
                 LEFT JOIN tb_target tar ON tar.indikator_id = ind.kode_indikator
@@ -1860,8 +1847,6 @@ func (repository *TujuanOpdRepositoryImpl) FindIndikatorTargetsRenstraByTujuanId
 			rumusPerhitunganNS    sql.NullString
 			sumberDataNS          sql.NullString
 			definisiOperasionalNS sql.NullString
-			tipeRealisasiNS       sql.NullString
-			jenisRealisasiNS      sql.NullString
 
 			tarIdNS  sql.NullString
 			targetNS sql.NullString
@@ -1877,8 +1862,6 @@ func (repository *TujuanOpdRepositoryImpl) FindIndikatorTargetsRenstraByTujuanId
 			&rumusPerhitunganNS,
 			&sumberDataNS,
 			&definisiOperasionalNS,
-			&tipeRealisasiNS,
-			&jenisRealisasiNS,
 			&tarIdNS,
 			&targetNS,
 			&satuanNS,
@@ -1900,8 +1883,6 @@ func (repository *TujuanOpdRepositoryImpl) FindIndikatorTargetsRenstraByTujuanId
 				RumusPerhitungan:    rumusPerhitunganNS,
 				DefinisiOperasional: definisiOperasionalNS,
 				SumberData:          sumberDataNS,
-				TipeRealisasi:       tipeRealisasiNS,
-				JenisRealisasi:      jenisRealisasiNS,
 				Target:              []domain.Target{},
 			}
 			indikatorMap[indId] = ind

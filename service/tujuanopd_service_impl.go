@@ -86,8 +86,6 @@ func (service *TujuanOpdServiceImpl) Create(ctx context.Context, request tujuano
 			Indikator:           indikatorReq.Indikator,
 			RumusPerhitungan:    sql.NullString{String: indikatorReq.RumusPerhitungan, Valid: true},
 			SumberData:          sql.NullString{String: indikatorReq.SumberData, Valid: true},
-			TipeRealisasi:       sql.NullString{String: indikatorReq.TipeRealisasi, Valid: true},
-			JenisRealisasi:      sql.NullString{String: indikatorReq.JenisRealisasi, Valid: true},
 		}
 		tahunMap := make(map[string]bool)
 		if len(indikatorReq.Target) == 0 {
@@ -218,8 +216,6 @@ func (service *TujuanOpdServiceImpl) Update(ctx context.Context, request tujuano
 			RumusPerhitungan:    sql.NullString{String: indikatorReq.RumusPerhitungan, Valid: true},
 			SumberData:          sql.NullString{String: indikatorReq.SumberData, Valid: true},
 			DefinisiOperasional: sql.NullString{String: indikatorReq.DefinisiOperasional, Valid: true},
-			TipeRealisasi:       sql.NullString{String: indikatorReq.TipeRealisasi, Valid: true},
-			JenisRealisasi:      sql.NullString{String: indikatorReq.JenisRealisasi, Valid: true},
 		}
 		// Validasi & build target (sama seperti sebelumnya)
 		tahunMap := make(map[string]bool)
@@ -334,8 +330,6 @@ func (service *TujuanOpdServiceImpl) FindById(ctx context.Context, tujuanOpdId i
 			RumusPerhitungan:    indikator.RumusPerhitungan.String,
 			DefinisiOperasional: indikator.DefinisiOperasional.String,
 			SumberData:          indikator.SumberData.String,
-			TipeRealisasi:       indikator.TipeRealisasi.String,
-			JenisRealisasi:      indikator.JenisRealisasi.String,
 			Target:              make([]tujuanopd.TargetResponse, 0),
 		}
 
@@ -1609,8 +1603,6 @@ func buildIndikatorDualSlotResponse(ind domain.Indikator, tujuanId int) tujuanop
 		RumusPerhitungan:    ind.RumusPerhitungan.String,
 		SumberData:          ind.SumberData.String,
 		DefinisiOperasional: ind.DefinisiOperasional.String,
-		TipeRealisasi:       ind.TipeRealisasi.String,
-		JenisRealisasi:      ind.JenisRealisasi.String,
 		Jenis:               "renstra",
 	}
 	for _, t := range ind.Target {
@@ -1758,8 +1750,6 @@ func buildIndikatorResponseItem(ind domain.Indikator, tujuanId int, opts *Tujuan
 		DefinisiOperasional: ind.DefinisiOperasional.String,
 		Jenis:               jenisJSON,
 		SumberJenis:         sumberJenisJSON,
-		TipeRealisasi:       ind.TipeRealisasi.String,
-		JenisRealisasi:      ind.JenisRealisasi.String,
 		Target:              targets,
 	}
 }
