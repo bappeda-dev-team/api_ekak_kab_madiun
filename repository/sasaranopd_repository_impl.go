@@ -1223,9 +1223,8 @@ func (repository *SasaranOpdRepositoryImpl) FindByNipAndOpd(
         ON  per.tahun_awal    = so.tahun_awal
         AND per.tahun_akhir   = so.tahun_akhir
         AND per.jenis_periode = so.jenis_periode
-    LEFT JOIN tb_indikator_matrix im ON so.id = im.sasaran_opd_id
-                                     AND im.jenis = 'penetapan'
-    LEFT JOIN tb_target t            ON im.kode_indikator = t.indikator_id AND t.tahun = ?
+    LEFT JOIN tb_indikator_matrix im ON so.id = im.sasaran_opd_id AND im.jenis = 'renstra'
+    LEFT JOIN tb_target t ON im.kode_indikator = t.indikator_id AND t.tahun = ? AND t.jenis = 'penetapan'
     WHERE pk.level_pohon = 4
       AND pk.parent = 0
       AND pk.kode_opd = ?
@@ -1237,6 +1236,8 @@ func (repository *SasaranOpdRepositoryImpl) FindByNipAndOpd(
       )
       AND CAST(? AS SIGNED) BETWEEN CAST(so.tahun_awal AS SIGNED) AND CAST(so.tahun_akhir AS SIGNED)
     ORDER BY pk.nama_pohon ASC, so.nama_sasaran_opd ASC`
+	// INDIKATOR DARI RENSTRA
+	// TARGET DARI PENETAPAN
 
 	rows, err := tx.QueryContext(ctx, script, tahun, kodeOpd, tahun, nip, tahun)
 	if err != nil {
