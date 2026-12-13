@@ -103,7 +103,7 @@ func (repository *TujuanOpdRepositoryImpl) Update(ctx context.Context, tx *sql.T
                 INSERT INTO tb_indikator_matrix
                     (kode_indikator, tujuan_opd_id, indikator, rumus_perhitungan,
                      sumber_data, definisi_operasional, jenis)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                VALUES (?, ?, ?, ?, ?, ?, ?)`,
 				kodeInd, tujuanOpd.Id, ind.Indikator, ind.RumusPerhitungan,
 				ind.SumberData, ind.DefinisiOperasional, ind.Jenis)
 			if err != nil {
