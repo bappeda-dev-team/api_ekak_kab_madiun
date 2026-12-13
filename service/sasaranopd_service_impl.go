@@ -849,17 +849,18 @@ func (s *SasaranOpdServiceImpl) FindByNipAndOpd(
 	}
 	defer helper.CommitOrRollback(tx)
 
+	// cek opd dulu
+	opd, err := s.opdRepository.FindByKodeOpd(ctx, tx, kodeOpd)
+	if err != nil {
+		return nil, err
+	}
+
 	sasaranOpds, err := s.sasaranOpdRepository.FindByNipAndOpd(ctx, tx, nip, kodeOpd, tahun)
 	if err != nil && err != sql.ErrNoRows {
 		return nil, err
 	}
 	if len(sasaranOpds) == 0 {
 		return []sasaranopd.SasaranOpdByNipResponse{}, nil
-	}
-
-	opd, err := s.opdRepository.FindByKodeOpd(ctx, tx, kodeOpd)
-	if err != nil {
-		return nil, err
 	}
 
 	// ── Batch fetch is_hide dari tb_sasaran_opd_view ───────────
