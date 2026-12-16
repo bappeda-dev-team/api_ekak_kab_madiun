@@ -100,7 +100,8 @@ func (repository *ManualIKRepositoryImpl) Update(ctx context.Context, tx *sql.Tx
 	script = `SELECT id, indikator_id, perspektif, tujuan_rekin, definisi, key_activities, 
         formula, jenis_indikator, kinerja, penduduk, spasial,
         unit_penanggung_jawab, unit_penyedia_data, sumber_data,
-        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan , aspek
+        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan , COALESCE(aspek, '') AS aspek
+
         FROM tb_manual_ik WHERE indikator_id = ?`
 
 	var result domain.ManualIK
@@ -136,7 +137,7 @@ func (repository *ManualIKRepositoryImpl) GetManualIK(ctx context.Context, tx *s
         id, indikator_id, perspektif, tujuan_rekin, definisi, key_activities, 
         formula, jenis_indikator, kinerja, penduduk, spasial,
         unit_penanggung_jawab, unit_penyedia_data, sumber_data,
-        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan, aspek
+        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan, COALESCE(aspek, '') AS aspek
         FROM tb_manual_ik WHERE indikator_id = ?`
 
 	rows, err := tx.QueryContext(ctx, script, indikatorId)
@@ -302,7 +303,8 @@ func (repository *ManualIKRepositoryImpl) FindByIndikatorId(ctx context.Context,
         id, perspektif, tujuan_rekin, definisi, key_activities, 
         formula, jenis_indikator, kinerja, penduduk, spasial,
         unit_penanggung_jawab, unit_penyedia_data, sumber_data,
-        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan, aspek
+        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan,
+	COALESCE(aspek, '') AS aspek
         FROM tb_manual_ik WHERE indikator_id = ?`
 
 	var manualIK domain.ManualIK
@@ -400,7 +402,7 @@ func (repository *ManualIKRepositoryImpl) FindManualIKSasaranOpdByIndikatorId(ct
         m.jangka_waktu_awal,
         m.jangka_waktu_akhir,
         m.periode_pelaporan,
-        m.aspek
+	COALESCE(m.aspek, '') AS aspek
     FROM tb_manual_ik m
     WHERE m.indikator_id = ?`
 
@@ -519,7 +521,7 @@ func (repository *ManualIKRepositoryImpl) CloneManualIK(ctx context.Context, tx 
 			key_activities, formula, jenis_indikator, kinerja, 
 			penduduk, spasial, unit_penanggung_jawab, 
 			unit_penyedia_data, sumber_data, jangka_waktu_awal, 
-			jangka_waktu_akhir, periode_pelaporan, aspek
+			jangka_waktu_akhir, periode_pelaporan, COALESCE(aspek, '') AS aspek
 		)
 		SELECT 
 			?,
@@ -576,7 +578,7 @@ func (repository *ManualIKRepositoryImpl) FindByIndikatorIds(
 			id, indikator_id, perspektif, tujuan_rekin, definisi, key_activities,
 			formula, jenis_indikator, kinerja, penduduk, spasial,
 			unit_penanggung_jawab, unit_penyedia_data, sumber_data,
-			jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan, aspek
+			jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan, COALESCE(aspek, '') AS aspek
 		FROM tb_manual_ik
 		WHERE indikator_id IN (` + strings.Join(placeholders, ",") + `)
 	`
@@ -636,7 +638,7 @@ func (repository *ManualIKRepositoryImpl) CreateBatch(ctx context.Context, tx *s
 			key_activities, formula, jenis_indikator, kinerja,
 			penduduk, spasial, unit_penanggung_jawab,
 			unit_penyedia_data, sumber_data, jangka_waktu_awal,
-			jangka_waktu_akhir, periode_pelaporan, aspek
+			jangka_waktu_akhir, periode_pelaporan, COALESCE(aspek, '') AS aspek
 		) VALUES
 	`
 
@@ -703,7 +705,7 @@ func (repository *ManualIKRepositoryImpl) FindByPegawai(
 			m.jangka_waktu_awal,
 			m.jangka_waktu_akhir,
 			m.periode_pelaporan,
-			m.aspek,
+			COALESCE(m.aspek, '') AS aspek
 			i.id,
 			i.rencana_kinerja_id,
 			i.indikator,
@@ -869,7 +871,7 @@ func (repository *ManualIKRepositoryImpl) FindByRekinId(
 			m.jangka_waktu_awal,
 			m.jangka_waktu_akhir,
 			m.periode_pelaporan,
-			m.aspek,
+			COALESCE(m.aspek, '') AS aspek
 			i.id                                AS indikator_id,
 			i.rencana_kinerja_id,
 			i.indikator,
