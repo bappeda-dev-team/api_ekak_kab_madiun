@@ -6,19 +6,20 @@ type ManualIKResponse struct {
 	DataIndikator       RekinResponse `json:"rencana_kinerja"`
 	ParentPohon         int           `json:"parent,omitempty"`
 	NamaParent          string        `json:"nama_parent,omitempty"`
-	Perspektif          string        `json:"perspektif,omitempty"`
-	TujuanRekin         string        `json:"tujuan_rekin,omitempty"`
-	Definisi            string        `json:"definisi,omitempty"`
-	KeyActivities       string        `json:"key_activities,omitempty"`
-	Formula             string        `json:"formula,omitempty"`
-	JenisIndikator      string        `json:"jenis_indikator,omitempty"`
+	Aspek               string        `json:"aspek"`
+	Perspektif          string        `json:"perspektif"`
+	TujuanRekin         string        `json:"tujuan_rekin"`
+	Definisi            string        `json:"definisi"`
+	KeyActivities       string        `json:"key_activities"`
+	Formula             string        `json:"formula"`
+	JenisIndikator      string        `json:"jenis_indikator"`
 	OutputData          OutputData    `json:"output_data"`
-	UnitPenanggungJawab string        `json:"unit_penanggung_jawab,omitempty"`
-	UnitPenyediaData    string        `json:"unit_penyedia_data,omitempty"`
-	SumberData          string        `json:"sumber_data,omitempty"`
-	JangkaWaktuAwal     string        `json:"jangka_waktu_awal,omitempty"`
-	JangkaWaktuAkhir    string        `json:"jangka_waktu_akhir,omitempty"`
-	PeriodePelaporan    string        `json:"periode_pelaporan,omitempty"`
+	UnitPenanggungJawab string        `json:"unit_penanggung_jawab"`
+	UnitPenyediaData    string        `json:"unit_penyedia_data"`
+	SumberData          string        `json:"sumber_data"`
+	JangkaWaktuAwal     string        `json:"jangka_waktu_awal"`
+	JangkaWaktuAkhir    string        `json:"jangka_waktu_akhir"`
+	PeriodePelaporan    string        `json:"periode_pelaporan"`
 }
 
 type OutputData struct {

@@ -65,6 +65,7 @@ func (service *ManualIKServiceImpl) Create(ctx context.Context, request rencanak
 		JangkaWaktuAwal:     helper.EmptyStringIfNull(request.JangkaWaktuAwal),
 		JangkaWaktuAkhir:    helper.EmptyStringIfNull(request.JangkaWaktuAkhir),
 		PeriodePelaporan:    request.PeriodePelaporan,
+		Aspek:               request.Aspek,
 	}
 
 	manualIK, err = service.ManualIKRepository.Create(ctx, tx, manualIK)
@@ -108,6 +109,7 @@ func (service *ManualIKServiceImpl) Update(ctx context.Context, request rencanak
 		JangkaWaktuAwal:     request.JangkaWaktuAwal,
 		JangkaWaktuAkhir:    request.JangkaWaktuAkhir,
 		PeriodePelaporan:    request.PeriodePelaporan,
+		Aspek:               request.Aspek,
 	}
 
 	manualIK, err = service.ManualIKRepository.Update(ctx, tx, manualIK)
@@ -199,6 +201,7 @@ func (service *ManualIKServiceImpl) FindManualIKSasaranOpdByIndikatorId(ctx cont
 		JangkaWaktuAwal:     manualIK.JangkaWaktuAwal,
 		JangkaWaktuAkhir:    manualIK.JangkaWaktuAkhir,
 		PeriodePelaporan:    manualIK.PeriodePelaporan,
+		Aspek:               manualIK.Aspek,
 		DataIndikator: rencanakinerja.RekinResponse{
 			RencanaKinerja: manualIK.DataIndikator.RencanaKinerja.NamaRencanaKinerja,
 			Indikator: []rencanakinerja.IndikatorResponse{

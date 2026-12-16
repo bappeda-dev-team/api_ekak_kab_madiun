@@ -23,8 +23,8 @@ func (repository *ManualIKRepositoryImpl) Create(ctx context.Context, tx *sql.Tx
         id, indikator_id, perspektif, tujuan_rekin, definisi, key_activities, 
         formula, jenis_indikator, kinerja, penduduk, spasial,
         unit_penanggung_jawab, unit_penyedia_data, sumber_data,
-        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?)`
+        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan, aspek
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
 	_, err := tx.ExecContext(ctx, script,
 		manualik.Id,
@@ -44,6 +44,7 @@ func (repository *ManualIKRepositoryImpl) Create(ctx context.Context, tx *sql.Tx
 		manualik.JangkaWaktuAwal,
 		manualik.JangkaWaktuAkhir,
 		manualik.PeriodePelaporan,
+		manualik.Aspek,
 	)
 	if err != nil {
 		return manualik, err
@@ -68,7 +69,8 @@ func (repository *ManualIKRepositoryImpl) Update(ctx context.Context, tx *sql.Tx
         sumber_data = ?,
         jangka_waktu_awal = ?,
         jangka_waktu_akhir = ?,
-        periode_pelaporan = ?
+        periode_pelaporan = ?,
+	aspek = ?
     WHERE indikator_id = ?`
 
 	_, err := tx.ExecContext(ctx, script,
@@ -87,6 +89,7 @@ func (repository *ManualIKRepositoryImpl) Update(ctx context.Context, tx *sql.Tx
 		manualik.JangkaWaktuAwal,
 		manualik.JangkaWaktuAkhir,
 		manualik.PeriodePelaporan,
+		manualik.Aspek,
 		manualik.IndikatorId,
 	)
 	if err != nil {
@@ -97,7 +100,7 @@ func (repository *ManualIKRepositoryImpl) Update(ctx context.Context, tx *sql.Tx
 	script = `SELECT id, indikator_id, perspektif, tujuan_rekin, definisi, key_activities, 
         formula, jenis_indikator, kinerja, penduduk, spasial,
         unit_penanggung_jawab, unit_penyedia_data, sumber_data,
-        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan 
+        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan , aspek
         FROM tb_manual_ik WHERE indikator_id = ?`
 
 	var result domain.ManualIK
@@ -119,6 +122,7 @@ func (repository *ManualIKRepositoryImpl) Update(ctx context.Context, tx *sql.Tx
 		&result.JangkaWaktuAwal,
 		&result.JangkaWaktuAkhir,
 		&result.PeriodePelaporan,
+		&result.Aspek,
 	)
 	if err != nil {
 		return manualik, err
@@ -132,7 +136,7 @@ func (repository *ManualIKRepositoryImpl) GetManualIK(ctx context.Context, tx *s
         id, indikator_id, perspektif, tujuan_rekin, definisi, key_activities, 
         formula, jenis_indikator, kinerja, penduduk, spasial,
         unit_penanggung_jawab, unit_penyedia_data, sumber_data,
-        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan 
+        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan, aspek
         FROM tb_manual_ik WHERE indikator_id = ?`
 
 	rows, err := tx.QueryContext(ctx, script, indikatorId)
@@ -162,6 +166,7 @@ func (repository *ManualIKRepositoryImpl) GetManualIK(ctx context.Context, tx *s
 			&manualIK.JangkaWaktuAwal,
 			&manualIK.JangkaWaktuAkhir,
 			&manualIK.PeriodePelaporan,
+			&manualIK.Aspek,
 		)
 		if err != nil {
 			return nil, err
@@ -297,7 +302,7 @@ func (repository *ManualIKRepositoryImpl) FindByIndikatorId(ctx context.Context,
         id, perspektif, tujuan_rekin, definisi, key_activities, 
         formula, jenis_indikator, kinerja, penduduk, spasial,
         unit_penanggung_jawab, unit_penyedia_data, sumber_data,
-        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan 
+        jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan, aspek
         FROM tb_manual_ik WHERE indikator_id = ?`
 
 	var manualIK domain.ManualIK
@@ -318,6 +323,7 @@ func (repository *ManualIKRepositoryImpl) FindByIndikatorId(ctx context.Context,
 		&manualIK.JangkaWaktuAwal,
 		&manualIK.JangkaWaktuAkhir,
 		&manualIK.PeriodePelaporan,
+		&manualIK.Aspek,
 	)
 
 	// Jika tidak ada data, kembalikan manual IK kosong
@@ -393,7 +399,8 @@ func (repository *ManualIKRepositoryImpl) FindManualIKSasaranOpdByIndikatorId(ct
         m.sumber_data,
         m.jangka_waktu_awal,
         m.jangka_waktu_akhir,
-        m.periode_pelaporan
+        m.periode_pelaporan,
+        m.aspek
     FROM tb_manual_ik m
     WHERE m.indikator_id = ?`
 
@@ -414,6 +421,7 @@ func (repository *ManualIKRepositoryImpl) FindManualIKSasaranOpdByIndikatorId(ct
 		&manualIK.JangkaWaktuAwal,
 		&manualIK.JangkaWaktuAkhir,
 		&manualIK.PeriodePelaporan,
+		&manualIK.Aspek,
 	)
 
 	// Jika manual IK tidak ditemukan, tetap lanjutkan dengan nilai default
@@ -437,6 +445,7 @@ func (repository *ManualIKRepositoryImpl) FindManualIKSasaranOpdByIndikatorId(ct
 			JangkaWaktuAwal:     "",
 			JangkaWaktuAkhir:    "",
 			PeriodePelaporan:    "",
+			Aspek:               "",
 		}
 	} else if err != nil {
 		return manualIK, err
@@ -510,7 +519,7 @@ func (repository *ManualIKRepositoryImpl) CloneManualIK(ctx context.Context, tx 
 			key_activities, formula, jenis_indikator, kinerja, 
 			penduduk, spasial, unit_penanggung_jawab, 
 			unit_penyedia_data, sumber_data, jangka_waktu_awal, 
-			jangka_waktu_akhir, periode_pelaporan
+			jangka_waktu_akhir, periode_pelaporan, aspek
 		)
 		SELECT 
 			?,
@@ -529,7 +538,8 @@ func (repository *ManualIKRepositoryImpl) CloneManualIK(ctx context.Context, tx 
 			sumber_data,
 			jangka_waktu_awal,
 			jangka_waktu_akhir,
-			periode_pelaporan
+			periode_pelaporan,
+			aspek
 		FROM tb_manual_ik
 		WHERE indikator_id = ?
 	`
@@ -566,7 +576,7 @@ func (repository *ManualIKRepositoryImpl) FindByIndikatorIds(
 			id, indikator_id, perspektif, tujuan_rekin, definisi, key_activities,
 			formula, jenis_indikator, kinerja, penduduk, spasial,
 			unit_penanggung_jawab, unit_penyedia_data, sumber_data,
-			jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan
+			jangka_waktu_awal, jangka_waktu_akhir, periode_pelaporan, aspek
 		FROM tb_manual_ik
 		WHERE indikator_id IN (` + strings.Join(placeholders, ",") + `)
 	`
@@ -600,6 +610,7 @@ func (repository *ManualIKRepositoryImpl) FindByIndikatorIds(
 			&manualIK.JangkaWaktuAwal,
 			&manualIK.JangkaWaktuAkhir,
 			&manualIK.PeriodePelaporan,
+			&manualIK.Aspek,
 		)
 		if err != nil {
 			return nil, err
@@ -625,7 +636,7 @@ func (repository *ManualIKRepositoryImpl) CreateBatch(ctx context.Context, tx *s
 			key_activities, formula, jenis_indikator, kinerja,
 			penduduk, spasial, unit_penanggung_jawab,
 			unit_penyedia_data, sumber_data, jangka_waktu_awal,
-			jangka_waktu_akhir, periode_pelaporan
+			jangka_waktu_akhir, periode_pelaporan, aspek
 		) VALUES
 	`
 
@@ -633,7 +644,7 @@ func (repository *ManualIKRepositoryImpl) CreateBatch(ctx context.Context, tx *s
 	var values []any
 
 	for _, m := range manualIks {
-		placeholders = append(placeholders, "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+		placeholders = append(placeholders, "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
 
 		values = append(values,
 			m.IndikatorId,
@@ -652,6 +663,7 @@ func (repository *ManualIKRepositoryImpl) CreateBatch(ctx context.Context, tx *s
 			m.JangkaWaktuAwal,
 			m.JangkaWaktuAkhir,
 			m.PeriodePelaporan,
+			m.Aspek,
 		)
 	}
 
@@ -691,6 +703,7 @@ func (repository *ManualIKRepositoryImpl) FindByPegawai(
 			m.jangka_waktu_awal,
 			m.jangka_waktu_akhir,
 			m.periode_pelaporan,
+			m.aspek,
 			i.id,
 			i.rencana_kinerja_id,
 			i.indikator,
@@ -760,6 +773,7 @@ func (repository *ManualIKRepositoryImpl) FindByPegawai(
 			&manualIK.JangkaWaktuAwal,
 			&manualIK.JangkaWaktuAkhir,
 			&manualIK.PeriodePelaporan,
+			&manualIK.Aspek,
 			&indikatorId,
 			&rencanaKinerjaId,
 			&namaIndikator,
@@ -855,6 +869,7 @@ func (repository *ManualIKRepositoryImpl) FindByRekinId(
 			m.jangka_waktu_awal,
 			m.jangka_waktu_akhir,
 			m.periode_pelaporan,
+			m.aspek,
 			i.id                                AS indikator_id,
 			i.rencana_kinerja_id,
 			i.indikator,
@@ -896,12 +911,12 @@ func (repository *ManualIKRepositoryImpl) FindByRekinId(
 
 	for rows.Next() {
 		var (
-			manualIK                                                      domain.ManualIK
-			indikatorId, rencanaKinerjaId, namaIndikator, indTahun       string
-			namaRekin, rkTahun, kodeOpdRow, pegawaiId                    string
-			parentId                                                      int
-			parentNamaPohon                                               string
-			targetId, targetValue, targetSatuan, targetTahun             string
+			manualIK                                               domain.ManualIK
+			indikatorId, rencanaKinerjaId, namaIndikator, indTahun string
+			namaRekin, rkTahun, kodeOpdRow, pegawaiId              string
+			parentId                                               int
+			parentNamaPohon                                        string
+			targetId, targetValue, targetSatuan, targetTahun       string
 		)
 
 		if scanErr := rows.Scan(
@@ -922,6 +937,7 @@ func (repository *ManualIKRepositoryImpl) FindByRekinId(
 			&manualIK.JangkaWaktuAwal,
 			&manualIK.JangkaWaktuAkhir,
 			&manualIK.PeriodePelaporan,
+			&manualIK.Aspek,
 			&indikatorId,
 			&rencanaKinerjaId,
 			&namaIndikator,

@@ -3,6 +3,7 @@ package rencanakinerja
 type ManualIKCreateRequest struct {
 	Id                  int                     `json:"id"`
 	IdIndikator         string                  `json:"id_indikator"`
+	Aspek               string                  `json:"aspek"`
 	Perspektif          string                  `validate:"required" json:"perspektif"`
 	TujuanRekin         string                  `json:"tujuan_rekin"`
 	Definisi            string                  `json:"definisi"`

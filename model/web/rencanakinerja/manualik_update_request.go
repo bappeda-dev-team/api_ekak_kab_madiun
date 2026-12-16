@@ -3,6 +3,7 @@ package rencanakinerja
 type ManualIKUpdateRequest struct {
 	Id                  int                     `json:"id,omitempty"`
 	IdIndikator         string                  `json:"id_indikator"`
+	Aspek               string                  `json:"aspek"`
 	Perspektif          string                  `json:"perspektif" validate:"required"`
 	TujuanRekin         string                  `json:"tujuan_rekin"`
 	Definisi            string                  `json:"definisi"`

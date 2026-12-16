@@ -3,6 +3,7 @@ package domain
 type ManualIK struct {
 	Id                  int
 	IndikatorId         string
+	Aspek               string
 	Perspektif          string
 	TujuanRekin         string
 	Definisi            string
