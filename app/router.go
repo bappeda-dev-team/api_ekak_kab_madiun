@@ -80,6 +80,7 @@ func NewRouter(
 	jenisinovasiController controller.JenisInovasiController,
 	inovasiRekinController controller.InovasiRekinController,
 	outcomeMatrixController controller.OutcomeMatrixController,
+	pdfkakController controller.PdfKakController,
 ) *httprouter.Router {
 	router := httprouter.New()
 
@@ -866,6 +867,9 @@ func NewRouter(
 	router.DELETE("/lock-renaksi-opd/lock/:kode_opd/:tahun/:id", lockRenaksiOpdController.Unlock)
 	router.GET("/lock-renaksi-opd/lock/:kode_opd/:tahun/:id", lockRenaksiOpdController.FindById)
 	router.GET("/lock-renaksi-opd/lock/:kode_opd/:tahun", lockRenaksiOpdController.FindAll)
+
+	// cetak pdf laporan kak
+	router.GET("/laporan-kak/download-pdf", pdfkakController.CetakPDFKak)
 
 	return router
 }
