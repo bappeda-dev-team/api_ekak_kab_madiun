@@ -66,19 +66,19 @@ func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, erro
 	pdf.Ln(5)
 
 	sectionTitle(pdf, "1.", "Tersusunnya dokumen Laporan Kinerja Perangkat Daerah")
-	labelValue(pdf, "Indikator Kinerja (Output)", "Jumlah dokumen", 5)
-	labelValue(pdf, "Target", "2", 5)
-	labelValue(pdf, "Satuan", "dokumen", 5)
-	labelValue(pdf, "a. Dasar Hukum", "Peraturan Menteri Dalam Negeri Nomor 86 Tahun 2017", 5)
-	labelValue(pdf, "b. Gambaran Umum", "Penyusunan dokumen laporan kinerja disusun setiap akhir tahun. Dokumen tersebut terdiri dari data dan informasi kinerja mulai dari capaian kinerja tujuan, sasaran, program, kegiatan, sub kegiatan beserta pagu anggaran. Dokumen tersebut adalah LKj dan LKPj.", 5)
-	labelValue(pdf, "c. Penerima Manfaat", "BAPPPEDA", 5)
-	labelValue(pdf, "d. Data Terpilah", "jumlah ASN 29 orang", 5)
-	labelValue(pdf, "e. Permasalahan", "pengumpulan data kinerja memerlukan waktu yang cepat, sedangkan pemroduksi data yaitu pejabat banyak pekerjaan, sehingga sering terjadi keterlambatan pengumpulan data\n\nPenyebab\n\n1. Internal\n\njumlah ASN yang semakin berkurang\n\n2. External\n\npermintaan data yang akurat dan cepat", 5)
-	labelValue(pdf, "f. Resiko", "data capaian kinerja tidak tersedia tepat waktu", 5)
+	kakLabelValue(pdf, "Indikator Kinerja (Output)", "Jumlah dokumen", 5, 9)
+	kakLabelValue(pdf, "Target", "2", 5, 9)
+	kakLabelValue(pdf, "Satuan", "dokumen", 5, 9)
+	kakLabelValue(pdf, "a. Dasar Hukum", "Peraturan Menteri Dalam Negeri Nomor 86 Tahun 2017", 5, 9)
+	kakLabelValue(pdf, "b. Gambaran Umum", "Penyusunan dokumen laporan kinerja disusun setiap akhir tahun. Dokumen tersebut terdiri dari data dan informasi kinerja mulai dari capaian kinerja tujuan, sasaran, program, kegiatan, sub kegiatan beserta pagu anggaran. Dokumen tersebut adalah LKj dan LKPj.", 5, 9)
+	kakLabelValue(pdf, "c. Penerima Manfaat", "BAPPPEDA", 5, 9)
+	kakLabelValue(pdf, "d. Data Terpilah", "jumlah ASN 29 orang", 5, 9)
+	kakLabelValue(pdf, "e. Permasalahan", "pengumpulan data kinerja memerlukan waktu yang cepat, sedangkan pemroduksi data yaitu pejabat banyak pekerjaan, sehingga sering terjadi keterlambatan pengumpulan data\n\nPenyebab\n\n1. Internal\n\njumlah ASN yang semakin berkurang\n\n2. External\n\npermintaan data yang akurat dan cepat", 5, 9)
+	kakLabelValue(pdf, "f. Resiko", "data capaian kinerja tidak tersedia tepat waktu", 5, 9)
 
 	// ---------------- HALAMAN 2 ----------------
 	pdf.AddPage()
-	sectionTitle(pdf, "1.g.", "Rencana Aksi dan Anggaran")
+	sectionTitle(pdf, "g.", "Rencana Aksi dan Anggaran")
 	drawActionTable(pdf, []actionRow{
 		{"Rapat Koordinasi Internal", [12]string{"-", "-", "-", "-", "-", "-", "-", "-", "-", "10", "-", "-"}, "10", "Rp. 3,680,000.0", "-"},
 		{"Pengumpulan data kinerja", [12]string{"-", "-", "-", "-", "-", "-", "-", "-", "-", "10", "10", "-"}, "20", "Rp. 0", "-"},
@@ -87,7 +87,7 @@ func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, erro
 	}, "Total sasaran ini adalah 3 bulan", "100", "Rp. 6,280,000.0")
 
 	pdf.Ln(5)
-	sectionTitle(pdf, "1.h.", "Usulan yang terakomodir")
+	sectionTitle(pdf, "h.", "Usulan yang terakomodir")
 	drawProposalTable(pdf, []proposalRow{
 		{"1", "Mandatori", "Penyusunan dokumen laporan evaluasi Pembangunan Perangkat Daerah", "", "Permendagri Nomor 86 Tahun 2017"},
 		{"2", "Mandatori", "Penyusunan dokumen laporan evaluasi Pembangunan Perangkat Daerah", "", "Permendagri Nomor 86 Tahun 2017"},
@@ -95,19 +95,21 @@ func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, erro
 
 	pdf.Ln(8)
 	sectionTitle(pdf, "2.", "Penyusunan Dokumen Rancangan Aplikasi Manajemen Resiko")
-	labelValue(pdf, "Indikator Kinerja (Output)", "jumlah dokumen", 5)
-	labelValue(pdf, "Target", "1", 5)
-	labelValue(pdf, "Satuan", "dokumen", 5)
-	labelValue(pdf, "a. Dasar Hukum", "1. Peraturan Pemerintah Nomor 60 Tahun 2008 tentang Sistem Pengendalian Internal Pemerintah\n2. Peraturan BPKP Nomor 6 Tahun 2018 tentang pedoman pengawasan berbasis resiko", 5)
-	labelValue(pdf, "b. Gambaran Umum", "Rancangan aplikasi pengelolaan resiko diperlukan dalam memandu programmer dalam membangun/mengembangkan sistem aplikasi pengelolaan resiko. Dengan adanya rancangan yang sudah matang, diharapkan pembangunan/pengembangan sistem aplikasi lebih mudah, cepat dan sesuai harapan inisiator.", 5)
-	labelValue(pdf, "c. Penerima Manfaat", "Perangkat Daerah di lingkungan pemerintah Kota Madiun", 5)
-	labelValue(pdf, "d. Data Terpilah", "29 Perangkat Daerah", 5)
-	labelValue(pdf, "e. Permasalahan", "Belum seluruh Perangkat Daerah melakukan Penyusunan dokumen manajemen/pengelolaan resiko. BAPPEDA merupakan perangkat daerah sebagai koordinator dalam penyusunan pengelolaan resiko.\n\nPenyebab\n\n1. Internal\n\nCara penyusunan masih belum tersosialisasi kepada seluruh ASN dan metode penyusunannya masih manual yang masih menyulitkan.\n\n2. External\n\nPermintaan atas dokumen pengelolaan resiko pada SPIP.", 5)
-	labelValue(pdf, "f. Resiko", "Dokumen pengelolaan resiko harus terintegrasi dengan renstra dan renja. Oleh karena itu, dengan penggunaan aplikasi, diharapkan penyusunan dilakukan dengan cepat dan tepat. Untuk membangun aplikasi tersebut, dibutuhkan design aplikasi terlebih dahulu, sehingga pembangunan/pengembangan aplikasi sesuai harapan inisiator.", 5)
+	kakLabelValue(pdf, "Indikator Kinerja (Output)", "jumlah dokumen", 5, 9)
+	kakLabelValue(pdf, "Target", "1", 5, 9)
+	kakLabelValue(pdf, "Satuan", "dokumen", 5, 9)
+	kakLabelValue(pdf, "a. Dasar Hukum", "1. Peraturan Pemerintah Nomor 60 Tahun 2008 tentang Sistem Pengendalian Internal Pemerintah\n2. Peraturan BPKP Nomor 6 Tahun 2018 tentang pedoman pengawasan berbasis resiko", 5, 9)
+	kakLabelValue(pdf, "b. Gambaran Umum", "Rancangan aplikasi pengelolaan resiko diperlukan dalam memandu programmer dalam membangun/mengembangkan sistem aplikasi pengelolaan resiko. Dengan adanya rancangan yang sudah matang, diharapkan pembangunan/pengembangan sistem aplikasi lebih mudah, cepat dan sesuai harapan inisiator.", 5, 9)
+	kakLabelValue(pdf, "c. Penerima Manfaat", "Perangkat Daerah di lingkungan pemerintah Kota Madiun", 5, 9)
+	kakLabelValue(pdf, "d. Data Terpilah", "29 Perangkat Daerah", 5, 9)
+	kakLabelValue(pdf, "e. Permasalahan", "Belum seluruh Perangkat Daerah melakukan Penyusunan dokumen manajemen/pengelolaan resiko. BAPPEDA merupakan perangkat daerah sebagai koordinator dalam penyusunan pengelolaan resiko.\n\nPenyebab\n\n1. Internal\n\nCara penyusunan masih belum tersosialisasi kepada seluruh ASN dan metode penyusunannya masih manual yang masih menyulitkan.\n\n2. External\n\nPermintaan atas dokumen pengelolaan resiko pada SPIP.", 5, 9)
+	pdf.AddPage()
+	kakLabelValue(pdf, "f. Resiko", "Dokumen pengelolaan resiko harus terintegrasi dengan renstra dan renja. Oleh karena itu, dengan penggunaan aplikasi, diharapkan penyusunan dilakukan dengan cepat dan tepat. Untuk membangun aplikasi tersebut, dibutuhkan design aplikasi terlebih dahulu, sehingga pembangunan/pengembangan aplikasi sesuai harapan inisiator.", 5, 9)
 
 	// ---------------- HALAMAN 3 ----------------
-	pdf.AddPageFormat("L", fpdf.SizeType{Wd: 297, Ht: 210})
-	sectionTitle(pdf, "2.g.", "Rencana Aksi dan Anggaran")
+	// pdf.AddPageFormat("L", fpdf.SizeType{Wd: 297, Ht: 210})
+	// pdf.AddPage()
+	sectionTitle(pdf, "g.", "Rencana Aksi dan Anggaran")
 	drawActionTable(pdf, []actionRow{
 		{"Rapat Koordinasi terkait rencana pengadaan", [12]string{"-", "-", "-", "-", "-", "-", "-", "-", "-", "15", "-", "-"}, "15", "Rp. 2,664,000.0", "-"},
 		{"Penyusunan KAK dan RAB", [12]string{"-", "-", "-", "-", "-", "-", "-", "-", "-", "10", "-", "-"}, "10", "Rp. 0", "-"},
@@ -116,23 +118,42 @@ func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, erro
 	}, "Total sasaran ini adalah 3 bulan", "100", "Rp. 102,664,000.0")
 
 	pdf.Ln(5)
-	sectionTitle(pdf, "2.h.", "Usulan yang terakomodir")
+	sectionTitle(pdf, "h.", "Usulan yang terakomodir")
 	drawProposalTable(pdf, []proposalRow{
 		{"1", "Mandatori", "Penyusunan dokumen manajemen resiko", "Setiap rencana/sasaran kinerja dalam dokumen rencana kerja pemerintah daerah perlu dilakukan identifikasi, analisa resiko serta rencana tindak pengendaliannya", "1. Peraturan Pemerintah Nomor 60 Tahun 2008 tentang Sistem Pengendalian Internal Pemerintah\n2. Peraturan BPKP Nomor 6 Tahun 2018 tentang pedoman pengawasan berbasis resiko"},
 	})
 
+	signatureWidth := 100.0
+	pageWidth, _ := pdf.GetPageSize()
+
+	rightMargin := 15.0
+	x := pageWidth - rightMargin - signatureWidth
+
 	pdf.Ln(17)
+
+	pdf.SetX(x)
 	pdf.SetFont("Arial", "", 10)
-	pdf.CellFormat(0, 6, "Madiun,       Oktober 2023", "", 1, "R", false, 0, "")
+	pdf.CellFormat(signatureWidth, 6, "Madiun,       Oktober 2023", "", 1, "C", false, 0, "")
+
+	pdf.SetX(x)
 	pdf.SetFont("Arial", "B", 10)
-	pdf.CellFormat(0, 5, "KEPALA", "", 1, "R", false, 0, "")
-	pdf.CellFormat(0, 5, "Badan Perencanaan, Penelitian dan Pengembangan Daerah", "", 1, "R", false, 0, "")
+	pdf.CellFormat(signatureWidth, 5, "KEPALA", "", 1, "C", false, 0, "")
+
+	pdf.SetX(x)
+	pdf.CellFormat(signatureWidth, 5, "Badan Perencanaan, Penelitian dan Pengembangan Daerah", "", 1, "C", false, 0, "")
+
 	pdf.Ln(17)
+
+	pdf.SetX(x)
 	pdf.SetFont("Arial", "B", 10)
-	pdf.CellFormat(0, 5, "Ir. SUWARNO, M.Si", "", 1, "R", false, 0, "")
+	pdf.CellFormat(signatureWidth, 5, "Ir. SUWARNO, M.Si", "", 1, "C", false, 0, "")
+
+	pdf.SetX(x)
 	pdf.SetFont("Arial", "", 10)
-	pdf.CellFormat(0, 5, "Pembina Utama Muda", "", 1, "R", false, 0, "")
-	pdf.CellFormat(0, 5, "NIP. 196510161986031010", "", 1, "R", false, 0, "")
+	pdf.CellFormat(signatureWidth, 5, "Pembina Utama Muda", "", 1, "C", false, 0, "")
+
+	pdf.SetX(x)
+	pdf.CellFormat(signatureWidth, 5, "NIP. 196510161986031010", "", 1, "C", false, 0, "")
 
 	// w.Header().Set("Content-Type", "application/pdf")
 	// w.Header().Set("Content-Disposition", `inline; filename="kak-evaluasi-kinerja-dummy.pdf"`)
@@ -150,6 +171,80 @@ func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, erro
     return buffer.Bytes(), nil
 	
 }
+
+
+func kakLabelValue(
+	pdf *fpdf.Fpdf,
+	label, value string,
+	lineH, fontSize float64,
+) {
+	x := pdf.GetX()
+	y := pdf.GetY()
+
+	pageW, _ := pdf.GetPageSize()
+
+	// Lebar kolom
+	labelW := 47.0
+	colonW := 5.0
+	valueW := pageW - 30 - labelW - colonW
+
+	pdf.SetFont("Arial", "", fontSize)
+
+	// Hitung tinggi berdasarkan isi terpanjang
+	labelLines := pdf.SplitText(label, labelW)
+	valueLines := pdf.SplitText(value, valueW)
+
+	maxLines := len(labelLines)
+	if len(valueLines) > maxLines {
+		maxLines = len(valueLines)
+	}
+
+	if maxLines < 1 {
+		maxLines = 1
+	}
+
+	rowH := float64(maxLines) * lineH
+
+	// Kolom 1: Label
+	pdf.SetXY(x, y)
+	pdf.MultiCell(
+		labelW,
+		lineH,
+		label,
+		"",
+		"L",
+		false,
+	)
+
+	// Kolom 2: Titik dua
+	pdf.SetXY(x+labelW, y)
+	pdf.CellFormat(
+		colonW,
+		lineH,
+		":",
+		"",
+		0,
+		"L",
+		false,
+		0,
+		"",
+	)
+
+	// Kolom 3: Isi
+	pdf.SetXY(x+labelW+colonW, y)
+	pdf.MultiCell(
+		valueW,
+		lineH,
+		value,
+		"",
+		"L",
+		false,
+	)
+
+	// Pindah ke baris berikutnya
+	pdf.SetXY(x, y+rowH+1)
+}
+
 
 func labelValue(pdf *fpdf.Fpdf, label, value string, lineH float64) {
 	x := pdf.GetX()
