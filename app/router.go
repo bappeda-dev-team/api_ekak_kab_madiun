@@ -367,6 +367,11 @@ func NewRouter(
 	router.POST("/user/login", userController.Login)
 	router.GET("/user/findbykodeopdandrole", userController.FindByKodeOpdAndRole)
 	router.GET("/user/findpegawai/:nip", userController.FindByNip)
+	// user info
+	// user password checker
+	router.GET("/user/info", userController.UserInfo)
+	// update password
+	router.PUT("/user/password", userController.UpdatePassword)
 
 	//tujuan opd renstra
 	router.POST("/tujuan_opd/renstra/create", tujuanOpdController.CreateTujuanOpdRenstra)
