@@ -5,9 +5,11 @@ import (
 	"database/sql"
 	"ekak_kabupaten_madiun/helper"
 	"ekak_kabupaten_madiun/model/domain"
+	"ekak_kabupaten_madiun/model/web"
 	"ekak_kabupaten_madiun/model/web/user"
 	"ekak_kabupaten_madiun/repository"
 	"errors"
+	"log"
 	"sort"
 
 	"golang.org/x/crypto/bcrypt"
@@ -437,7 +439,17 @@ func (service *UserServiceImpl) Login(ctx context.Context, request user.UserLogi
 
 	err = bcrypt.CompareHashAndPassword([]byte(userDomain.Password), []byte(request.Password))
 	if err != nil {
-		return user.UserLoginResponse{}, errors.New("nip atau password salah")
+		recordErr := service.UserRepository.RecordFailedLogin(
+			ctx,
+			request.Username,
+		)
+
+		if recordErr != nil {
+			log.Printf("ERROR RECORD FAILED LOGIN")
+			// log saja, jangan expose error internal
+		}
+
+		return service.loginFailedResponse(ctx, request.Username)
 	}
 
 	if !userDomain.IsActive {
@@ -449,16 +461,19 @@ func (service *UserServiceImpl) Login(ctx context.Context, request user.UserLogi
 		roleNames = append(roleNames, role.Role)
 	}
 
-	token := helper.CreateNewJWT(
-		userDomain.Id,
-		pegawaiDomain.Id,
-		userDomain.Email,
-		userDomain.Nip,
-		pegawaiDomain.KodeOpd,
-		opdDomain.NamaOpd,
-		pegawaiDomain.NamaPegawai,
-		roleNames,
-	)
+	token, err := helper.CreateNewJWT(web.JWTClaim{
+		UserId:      userDomain.Id,
+		PegawaiId:   pegawaiDomain.Id,
+		Email:       userDomain.Email,
+		Nip:         userDomain.Nip,
+		NamaPegawai: pegawaiDomain.NamaPegawai,
+		KodeOpd:     pegawaiDomain.KodeOpd,
+		NamaOpd:     opdDomain.NamaOpd,
+		Roles:       roleNames,
+	})
+	if err != nil {
+		return user.UserLoginResponse{}, err
+	}
 
 	response := user.UserLoginResponse{
 		Token: token,
@@ -596,4 +611,123 @@ func (service *UserServiceImpl) CekAdminOpd(ctx context.Context) ([]user.CekAdmi
 	}
 
 	return response, nil
+}
+
+func (service *UserServiceImpl) UserInfo(ctx context.Context, userId int) (user.UserInfoResponse, error) {
+	tx, err := service.DB.Begin()
+	if err != nil {
+		return user.UserInfoResponse{}, err
+	}
+	defer helper.CommitOrRollback(tx)
+
+	// Cari user berdasarkan ID
+	userDomain, err := service.UserRepository.FindUserInfo(ctx, tx, userId)
+	if err != nil {
+		return user.UserInfoResponse{}, err
+	}
+
+	// Cek apakah user ditemukan
+	if userDomain.Id == 0 {
+		return user.UserInfoResponse{}, errors.New("user tidak ditemukan")
+	}
+
+	// Convert ke response
+	response := user.UserInfoResponse{
+		Id:                     userDomain.Id,
+		Nip:                    userDomain.Nip,
+		Email:                  userDomain.Email,
+		IsActive:               userDomain.IsActive,
+		PasswordUpdatedAt:      userDomain.PasswordUpdatedAt,
+		PasswordChangeRequired: service.passwordChangeRequired(userDomain),
+	}
+
+	return response, nil
+}
+
+func (service *UserServiceImpl) passwordChangeRequired(user domain.Users) bool {
+	return user.PasswordUpdatedAt == nil
+}
+
+func (service *UserServiceImpl) UpdatePassword(ctx context.Context, request user.UserUpdatePasswordRequest) (user.UserResponse, error) {
+	tx, err := service.DB.Begin()
+	if err != nil {
+		return user.UserResponse{}, err
+	}
+	defer helper.CommitOrRollback(tx)
+
+	// Validasi user exists
+	existingUser, err := service.UserRepository.FindById(ctx, tx, request.Id)
+	if err != nil {
+		return user.UserResponse{}, err
+	}
+	if existingUser.Id == 0 {
+		return user.UserResponse{}, errors.New("user tidak ditemukan")
+	}
+
+	// Validasi input dasar
+	if request.Password == "" {
+		return user.UserResponse{}, errors.New("password harus diisi")
+	}
+
+	if len(request.Password) < 8 {
+		return user.UserResponse{}, errors.New("password kurang kuat")
+	}
+
+	// ambil updater
+	claims := ctx.Value(helper.UserInfoKey).(web.JWTClaim)
+
+	userDomain := domain.Users{
+		Id:        existingUser.Id,
+		UpdatedBy: claims.UserId,
+	}
+
+	// Handle password update
+	if request.Password != "" {
+		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
+		if err != nil {
+			return user.UserResponse{}, err
+		}
+		userDomain.Password = string(hashedPassword)
+	} else {
+		userDomain.Password = existingUser.Password
+	}
+
+	updatedUser, err := service.UserRepository.UpdatePassword(ctx, tx, userDomain)
+	if err != nil {
+		return user.UserResponse{}, err
+	}
+
+	response := user.UserResponse{
+		Id:    updatedUser.Id,
+		Nip:   updatedUser.Nip,
+		Email: updatedUser.Email,
+	}
+
+	return response, nil
+}
+
+func (service *UserServiceImpl) loginFailedResponse(
+	ctx context.Context,
+	username string,
+) (user.UserLoginResponse, error) {
+
+	isLocked, remainingTime, err :=
+		service.UserRepository.CheckLoginAttempts(ctx, username)
+
+	if err != nil {
+		return user.UserLoginResponse{}, err
+	}
+
+	minutes := remainingTime / 60
+	seconds := remainingTime % 60
+
+	response := user.UserLoginResponse{
+		IsLocked:        isLocked,
+		RemainingTime:   remainingTime,
+		RemainingMinute: minutes,
+		RemainingSecond: seconds,
+		Message:         "NIP atau password salah",
+	}
+
+	return response, errors.New("nip atau password salah")
 }
