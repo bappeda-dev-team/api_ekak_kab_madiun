@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"ekak_kabupaten_madiun/model/domain"
+	"strings"
 )
 
 type PelaksanaanRencanaAksiRepositoryImpl struct {
@@ -84,4 +85,40 @@ func (repository *PelaksanaanRencanaAksiRepositoryImpl) ExistsByRencanaAksiIdAnd
 		return false, err
 	}
 	return count > 0, nil
+}
+
+func (repository *PelaksanaanRencanaAksiRepositoryImpl) BatchCreate(
+	ctx context.Context,
+	tx *sql.Tx,
+	pelaksanaanRencanaAksi []domain.PelaksanaanRencanaAksi,
+) ([]domain.PelaksanaanRencanaAksi, error) {
+	if len(pelaksanaanRencanaAksi) == 0 {
+		return pelaksanaanRencanaAksi, nil
+	}
+
+	placeholders := make([]string, 0, len(pelaksanaanRencanaAksi))
+	args := make([]any, 0, len(pelaksanaanRencanaAksi)*4)
+
+	for _, pelaksanaan := range pelaksanaanRencanaAksi {
+		placeholders = append(placeholders, "(?, ?, ?, ?)")
+
+		args = append(args,
+			pelaksanaan.Id,
+			pelaksanaan.RencanaAksiId,
+			pelaksanaan.Bobot,
+			pelaksanaan.Bulan,
+		)
+	}
+
+	script := `
+		INSERT INTO tb_pelaksanaan_rencana_aksi
+			(id, rencana_aksi_id, bobot, bulan)
+		VALUES ` + strings.Join(placeholders, ", ")
+
+	_, err := tx.ExecContext(ctx, script, args...)
+	if err != nil {
+		return nil, err
+	}
+
+	return pelaksanaanRencanaAksi, nil
 }

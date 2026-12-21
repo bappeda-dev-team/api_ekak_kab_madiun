@@ -9,6 +9,7 @@ import (
 	"ekak_kabupaten_madiun/model/web/rencanaaksi"
 	"ekak_kabupaten_madiun/repository"
 	"fmt"
+	"log"
 	"math/rand"
 )
 
@@ -299,4 +300,111 @@ func (service *PelaksanaanRencanaAksiServiceImpl) Delete(ctx context.Context, id
 	}
 
 	return nil
+}
+
+func (service *PelaksanaanRencanaAksiServiceImpl) CreateRata(ctx context.Context, request rencanaaksi.PelaksanaanRencanaAksiCreateRataRequest) ([]rencanaaksi.PelaksanaanRencanaAksiResponse, error) {
+	tx, err := service.DB.Begin()
+	if err != nil {
+		return nil, fmt.Errorf("gagal memulai transaksi: %v", err)
+	}
+	defer tx.Rollback()
+
+	//validasi bobot
+	if request.Bobot < 1 {
+		return nil, fmt.Errorf("bobot harus diisi lebih dari 0")
+	}
+
+	// PERBAIKAN: Lock rencana_aksi untuk mencegah race condition
+	rencanaAksi, err := service.RencanaAksiRepository.FindById(ctx, tx, request.RencanaAksiId)
+	if err != nil {
+		return nil, fmt.Errorf("gagal mendapatkan RencanaAksi: %v", err)
+	}
+
+	// Periksa total bobot yang sudah ada untuk rencana kinerja ini
+	totalBobot, err := service.RencanaAksiRepository.GetTotalBobotForRencanaKinerja(ctx, tx, rencanaAksi.RencanaKinerjaId)
+	if err != nil {
+		return nil, fmt.Errorf("gagal mendapatkan total bobot: %v", err)
+	}
+
+	sisaBobot := 100 - totalBobot
+
+	if request.Bobot > sisaBobot {
+		return nil, fmt.Errorf("bobot melebihi sisa yang tersedia. Sisa bobot: %d", sisaBobot)
+	}
+
+	// validasi end
+	// create bobot spread
+	bobotPerBulan := service.bagiBobotSetahun(request.Bobot)
+
+	pelaksanaanRencanaAksis := make(
+		[]domain.PelaksanaanRencanaAksi, 0, len(bobotPerBulan),
+	)
+
+	for bulan := 1; bulan <= 12; bulan++ {
+		bobot := bobotPerBulan[bulan]
+
+		newID := fmt.Sprintf("%05d", rand.Intn(100000))
+		formattedID := fmt.Sprintf("PLKSN-RENAKSI-%s", newID)
+
+		pelaksanaanRencanaAksis = append(
+			pelaksanaanRencanaAksis,
+			domain.PelaksanaanRencanaAksi{
+				Id:            formattedID,
+				RencanaAksiId: request.RencanaAksiId,
+				Bobot:         bobot,
+				Bulan:         bulan,
+			},
+		)
+	}
+	log.Printf("BATCH CREATE RENAKSI: %v", pelaksanaanRencanaAksis)
+
+	// Batch create
+	results, err := service.PelaksanaanRencanaAksiRepository.BatchCreate(
+		ctx, tx, pelaksanaanRencanaAksis,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("gagal menyimpan pelaksanaan rencana aksi: %v", err)
+	}
+
+	err = tx.Commit()
+	if err != nil {
+		return nil, fmt.Errorf("gagal melakukan commit transaksi: %v", err)
+	}
+	// Sisa bobot setelah seluruh batch disimpan
+	bobotAvail := sisaBobot - request.Bobot
+
+	responses := make(
+		[]rencanaaksi.PelaksanaanRencanaAksiResponse, 0, len(results),
+	)
+
+	for _, result := range results {
+		responses = append(responses, rencanaaksi.PelaksanaanRencanaAksiResponse{
+			Id:            result.Id,
+			RencanaAksiId: result.RencanaAksiId,
+			Bobot:         result.Bobot,
+			Bulan:         result.Bulan,
+			BobotAvail:    bobotAvail,
+		})
+	}
+
+	return responses, nil
+}
+
+// result: bulan: bobot
+func (service *PelaksanaanRencanaAksiServiceImpl) bagiBobotSetahun(bobot int) map[int]int {
+	const JUMLAH_BULAN = 12
+	result := make(map[int]int, JUMLAH_BULAN)
+
+	bobotPerBulan := bobot / JUMLAH_BULAN
+	sisaBobot := bobot % JUMLAH_BULAN
+
+	for bulan := 1; bulan <= JUMLAH_BULAN; bulan++ {
+		result[bulan] = bobotPerBulan
+
+		if bulan <= sisaBobot {
+			result[bulan]++
+		}
+	}
+
+	return result
 }

@@ -124,6 +124,7 @@ func NewRouter(
 	router.PUT("/pelaksanaan_rencana_aksi/update/:pelaksanaanRencanaAksiId", pelaksanaanRencanaAksiController.Update)
 	router.GET("/pelaksanaan_rencana_aksi/detail/:id", pelaksanaanRencanaAksiController.FindById)
 	router.DELETE("/pelaksanaan_rencana_aksi/delete/:id", pelaksanaanRencanaAksiController.Delete)
+	router.POST("/pelaksanaan_rencana_aksi/create_rata/:rencanaAksiId", pelaksanaanRencanaAksiController.CreateRata)
 
 	//usulan musrebang
 	router.POST("/usulan_musrebang/create", usulanMusrebangController.Create)
