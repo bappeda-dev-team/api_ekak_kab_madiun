@@ -528,10 +528,15 @@ func (repository *UserRepositoryImpl) FindUserInfo(
 	SELECT
 	   u.id,
 	   u.nip,
+	   p.nama,
+           opd.kode_opd,
+           opd.nama_opd,
 	   u.email,
 	   u.is_active,
 	   u.password_updated_at
 	FROM tb_users u
+	JOIN tb_pegawai p ON p.nip = u.nip
+	JOIN tb_operasional_daerah opd ON opd.kode_opd = p.kode_opd
 	WHERE u.id = ?
 	`
 

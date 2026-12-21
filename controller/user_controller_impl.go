@@ -178,9 +178,9 @@ func (controller *UserControllerImpl) Login(writer http.ResponseWriter, request 
 	loginResponse, err := controller.userService.Login(request.Context(), loginRequest)
 	if err != nil {
 		webResponse := web.WebResponse{
-			Code:   http.StatusBadRequest,
+			Code:   http.StatusUnauthorized,
 			Status: "BAD REQUEST",
-			Data:   err.Error(),
+			Data:   loginResponse,
 		}
 		helper.WriteToResponseBody(writer, webResponse)
 		return
@@ -189,9 +189,7 @@ func (controller *UserControllerImpl) Login(writer http.ResponseWriter, request 
 	webResponse := web.WebResponse{
 		Code:   http.StatusOK,
 		Status: "OK",
-		Data: map[string]any{
-			"token": loginResponse.Token,
-		},
+		Data:   loginResponse,
 	}
 
 	helper.WriteToResponseBody(writer, webResponse)
