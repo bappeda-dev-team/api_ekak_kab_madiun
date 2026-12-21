@@ -13,4 +13,5 @@ type PelaksanaanRencanaAksiRepository interface {
 	FindById(ctx context.Context, tx *sql.Tx, id string) (domain.PelaksanaanRencanaAksi, error)
 	FindByRencanaAksiId(ctx context.Context, tx *sql.Tx, rencanaAksiId string) ([]domain.PelaksanaanRencanaAksi, error)
 	ExistsByRencanaAksiIdAndBulan(ctx context.Context, tx *sql.Tx, rencanaAksiId string, bulan int) (bool, error)
+	BatchCreate(ctx context.Context, tx *sql.Tx, pelaksanaanRencanaAksi []domain.PelaksanaanRencanaAksi) ([]domain.PelaksanaanRencanaAksi, error)
 }

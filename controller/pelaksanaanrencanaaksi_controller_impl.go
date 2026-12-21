@@ -159,3 +159,40 @@ func (controller *PelaksanaanRencanaAksiControllerImpl) FindByRencanaAksiId(writ
 
 	helper.WriteToResponseBody(writer, webResponse)
 }
+
+func (controller *PelaksanaanRencanaAksiControllerImpl) CreateRata(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
+	createRequest := rencanaaksi.PelaksanaanRencanaAksiCreateRataRequest{}
+	helper.ReadFromRequestBody(request, &createRequest)
+
+	// Mengambil rencanaAksiId dari query URL
+	rencanaAksiId := params.ByName("rencanaAksiId")
+	if rencanaAksiId == "" {
+		webResponse := web.WebResponse{
+			Code:   http.StatusBadRequest,
+			Status: "BAD REQUEST",
+			Data:   "rencanaAksiId tidak boleh kosong",
+		}
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
+		return
+	}
+	createRequest.RencanaAksiId = rencanaAksiId
+
+	response, err := controller.PelaksanaanRencanaAksiService.CreateRata(request.Context(), createRequest)
+	if err != nil {
+		webResponse := web.WebResponse{
+			Code:   http.StatusBadRequest,
+			Status: "BAD REQUEST",
+			Data:   err.Error(),
+		}
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
+		return
+	}
+
+	webResponse := web.WebResponse{
+		Code:   http.StatusCreated,
+		Status: "success create pelaksanaan rencana aksi",
+		Data:   response,
+	}
+
+	helper.WriteToResponseBodyWstatus(writer, webResponse)
+}

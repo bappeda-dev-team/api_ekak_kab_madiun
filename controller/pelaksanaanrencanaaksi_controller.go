@@ -12,4 +12,5 @@ type PelaksanaanRencanaAksiController interface {
 	Delete(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
 	FindById(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
 	FindByRencanaAksiId(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
+	CreateRata(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
 }

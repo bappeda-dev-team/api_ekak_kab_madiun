@@ -11,4 +11,5 @@ type PelaksanaanRencanaAksiService interface {
 	FindById(ctx context.Context, id string) (rencanaaksi.PelaksanaanRencanaAksiResponse, error)
 	FindByRencanaAksiId(ctx context.Context, rencanaAksiId string) ([]rencanaaksi.PelaksanaanRencanaAksiResponse, error)
 	Delete(ctx context.Context, id string) error
+	CreateRata(ctx context.Context, request rencanaaksi.PelaksanaanRencanaAksiCreateRataRequest) ([]rencanaaksi.PelaksanaanRencanaAksiResponse, error)
 }
