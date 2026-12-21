@@ -245,11 +245,8 @@ func (repository *RencanaKinerjaRepositoryImpl) FindAllRincianKak(ctx context.Co
 
 	script += " ORDER BY created_at ASC"
 
-	log.Printf("Executing query: %s with params: %v", script, params)
-
 	rows, err := tx.QueryContext(ctx, script, params...)
 	if err != nil {
-		log.Printf("Error executing query: %v", err)
 		return nil, fmt.Errorf("error querying rencana kinerja: %v", err)
 	}
 	defer rows.Close()

@@ -4,6 +4,7 @@ import (
 	"ekak_kabupaten_madiun/helper"
 	"ekak_kabupaten_madiun/model/web"
 	"ekak_kabupaten_madiun/model/web/user"
+	"ekak_kabupaten_madiun/policy"
 	"ekak_kabupaten_madiun/service"
 	"net/http"
 	"strconv"
@@ -145,7 +146,15 @@ func (controller *RoleControllerImpl) FindById(writer http.ResponseWriter, reque
 }
 
 func (controller *RoleControllerImpl) FindAll(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
-	roleResponses, err := controller.RoleService.FindAll(request.Context())
+	mode := request.URL.Query().Get("mode")
+
+	switch mode {
+	case policy.RoleModeAssignment, policy.RoleModePegawai:
+	default:
+		mode = policy.RoleModePegawai
+	}
+
+	roleResponses, err := controller.RoleService.FindAll(request.Context(), mode)
 	if err != nil {
 		webResponse := web.WebResponse{
 			Code:   400,

@@ -6,8 +6,8 @@ import (
 	"ekak_kabupaten_madiun/helper"
 	"ekak_kabupaten_madiun/model/domain"
 	"ekak_kabupaten_madiun/model/web/user"
+	"ekak_kabupaten_madiun/policy"
 	"ekak_kabupaten_madiun/repository"
-	"slices"
 )
 
 type RoleServiceImpl struct {
@@ -96,7 +96,7 @@ func (service *RoleServiceImpl) FindById(ctx context.Context, id int) (user.Role
 	}, nil
 }
 
-func (service *RoleServiceImpl) FindAll(ctx context.Context) ([]user.RoleResponse, error) {
+func (service *RoleServiceImpl) FindAll(ctx context.Context, mode string) ([]user.RoleResponse, error) {
 	tx, err := service.DB.Begin()
 	if err != nil {
 		return []user.RoleResponse{}, err
@@ -108,34 +108,27 @@ func (service *RoleServiceImpl) FindAll(ctx context.Context) ([]user.RoleRespons
 		return []user.RoleResponse{}, err
 	}
 
-	// GUARD, ONLY SUPER ADMIN YANG BISA ASSIGN SUPER_ADMIN
-	currentUser := helper.GetUserInfo(ctx)
-
-	isSuperAdmin := slices.Contains(currentUser.Roles, "super_admin")
-
-	allowedRoles := map[string]bool{
-		"level_1": true,
-		"level_2": true,
-		"level_3": true,
-		"level_4": true,
-	}
-
 	var roleResponses []user.RoleResponse
+
 	for _, role := range roles {
-		if isSuperAdmin {
-			roleResponses = append(roleResponses, user.RoleResponse{
-				Id:   role.Id,
-				Role: role.Role,
-			})
+		var allowed bool
+
+		switch mode {
+		case policy.RoleModeAssignment:
+			allowed = policy.IsRoleAssignable(role.Role)
+
+		case policy.RoleModePegawai:
+			allowed = policy.IsPegawaiRole(role.Role)
+		}
+
+		if !allowed {
 			continue
 		}
 
-		if allowedRoles[role.Role] {
-			roleResponses = append(roleResponses, user.RoleResponse{
-				Id:   role.Id,
-				Role: role.Role,
-			})
-		}
+		roleResponses = append(roleResponses, user.RoleResponse{
+			Id:   role.Id,
+			Role: role.Role,
+		})
 	}
 	return roleResponses, nil
 }

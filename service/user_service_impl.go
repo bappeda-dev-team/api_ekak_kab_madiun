@@ -7,8 +7,10 @@ import (
 	"ekak_kabupaten_madiun/model/domain"
 	"ekak_kabupaten_madiun/model/web"
 	"ekak_kabupaten_madiun/model/web/user"
+	"ekak_kabupaten_madiun/policy"
 	"ekak_kabupaten_madiun/repository"
 	"errors"
+	"fmt"
 	"log"
 	"sort"
 
@@ -60,19 +62,10 @@ func (service *UserServiceImpl) Create(ctx context.Context, request user.UserCre
 		return user.UserResponse{}, err
 	}
 
-	// Siapkan slice untuk menyimpan roles
-	var roles []domain.Roles
-
 	// Validasi dan ambil semua role yang dipilih
-	for _, roleRequest := range request.Role {
-		role, err := service.RoleRepository.FindById(ctx, tx, roleRequest.RoleId)
-		if err != nil {
-			if err == sql.ErrNoRows {
-				return user.UserResponse{}, errors.New("role tidak ditemukan")
-			}
-			return user.UserResponse{}, err
-		}
-		roles = append(roles, role)
+	roles, err := service.validateAndGetRoles(ctx, tx, request.Role)
+	if err != nil {
+		return user.UserResponse{}, err
 	}
 
 	userDomain := domain.Users{
@@ -142,19 +135,10 @@ func (service *UserServiceImpl) Update(ctx context.Context, request user.UserUpd
 		return user.UserResponse{}, errors.New("role harus diisi")
 	}
 
-	// Siapkan slice untuk menyimpan roles
-	var roles []domain.Roles
-
 	// Validasi dan ambil semua role yang dipilih
-	for _, roleRequest := range request.Role {
-		role, err := service.RoleRepository.FindById(ctx, tx, roleRequest.RoleId)
-		if err != nil {
-			if err == sql.ErrNoRows {
-				return user.UserResponse{}, errors.New("role tidak ditemukan")
-			}
-			return user.UserResponse{}, err
-		}
-		roles = append(roles, role)
+	roles, err := service.validateAndGetRoles(ctx, tx, request.Role)
+	if err != nil {
+		return user.UserResponse{}, err
 	}
 
 	userDomain := domain.Users{
@@ -408,6 +392,26 @@ func (service *UserServiceImpl) Login(ctx context.Context, request user.UserLogi
 		return user.UserLoginResponse{}, errors.New("password harus diisi")
 	}
 
+	// CEK RATE LIMIT (SEBELUM VALIDASI CAPTCHA)
+	isLocked, remainingTime, err := service.UserRepository.CheckLoginAttempts(ctx, request.Username)
+	if err != nil {
+		return user.UserLoginResponse{}, err
+	}
+
+	if isLocked {
+		minutes := remainingTime / 60
+		seconds := remainingTime % 60
+		log.Printf("IS LOCKED")
+
+		return user.UserLoginResponse{
+			IsLocked:        true,
+			RemainingTime:   remainingTime,
+			RemainingMinute: minutes,
+			RemainingSecond: seconds,
+			Message:         fmt.Sprintf("Akun dikunci karena terlalu banyak percobaan login gagal. Silakan coba lagi dalam %d menit %d detik", minutes, seconds),
+		}, fmt.Errorf("akun dikunci, sisa waktu: %d menit %d detik", minutes, seconds)
+	}
+
 	// Validasi format NIP
 	// if !helper.IsValidNIP(request.Username) {
 	// 	return user.UserLoginResponse{}, errors.New("format nip tidak valid")
@@ -635,6 +639,9 @@ func (service *UserServiceImpl) UserInfo(ctx context.Context, userId int) (user.
 	response := user.UserInfoResponse{
 		Id:                     userDomain.Id,
 		Nip:                    userDomain.Nip,
+		Nama:                   userDomain.NamaPegawai,
+		KodeOpd:                userDomain.KodeOpd,
+		NamaOpd:                userDomain.NamaOpd,
 		Email:                  userDomain.Email,
 		IsActive:               userDomain.IsActive,
 		PasswordUpdatedAt:      userDomain.PasswordUpdatedAt,
@@ -730,4 +737,34 @@ func (service *UserServiceImpl) loginFailedResponse(
 	}
 
 	return response, errors.New("nip atau password salah")
+}
+
+func (service *UserServiceImpl) validateAndGetRoles(
+	ctx context.Context,
+	tx *sql.Tx,
+	roleRequests []user.UserRoleRequest,
+) ([]domain.Roles, error) {
+	if len(roleRequests) == 0 {
+		return nil, errors.New("role harus diisi")
+	}
+
+	roles := make([]domain.Roles, 0, len(roleRequests))
+
+	for _, roleRequest := range roleRequests {
+		role, err := service.RoleRepository.FindById(ctx, tx, roleRequest.RoleId)
+		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil, errors.New("role tidak ditemukan")
+			}
+			return nil, err
+		}
+
+		if !policy.IsRoleAssignable(role.Role) {
+			return nil, errors.New("role tidak dapat diterapkan. hubungi admin")
+		}
+
+		roles = append(roles, role)
+	}
+
+	return roles, nil
 }
