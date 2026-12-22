@@ -108,6 +108,7 @@ func NewRouter(
 	router.GET("/rencana_kinerja_level3/:kode_opd/:tahun", rencanaKinerjaController.FindRekinLevel3)
 	router.GET("/rencana_kinerja_opd/findall", rencanaKinerjaController.FindAll)
 	// router.GET("/rencana_kinerja_sasaran_opd/pegawai_level1/:pegawai_id/tahun/:tahun", rencanaKinerjaController.FindRekinSasaranOpd)
+	router.GET("/rencana_kinerja_level3_by_pokin_atasan/:pokinid/:kode_opd/:tahun", rencanaKinerjaController.FindRekinLevel3ByPokinAtasan)
 
 	//rencana_aksi
 	router.GET("/rencana_aksi/findall/:rencana_kinerja_id", rencanaAksiController.FindAll)

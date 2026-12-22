@@ -24,6 +24,7 @@ type RencanaKinerjaService interface {
 
 	//rencana kinerja level 3
 	FindRekinLevel3(ctx context.Context, kodeOpd string, tahun string) ([]rencanakinerja.RencanaKinerjaResponse, error)
+	FindRekinLevel3ByPokinAtasan(ctx context.Context, kodeOpd string, tahun string, pokinId int) ([]rencanakinerja.RencanaKinerjaResponse, error)
 
 	//rencana kinerja atasan
 	FindRekinAtasan(ctx context.Context, rekinId string) (rencanakinerja.RekinAtasanResponse, error)
