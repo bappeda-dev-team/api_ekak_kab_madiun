@@ -6,6 +6,7 @@ import (
 	"ekak_kabupaten_madiun/model/web/rencanakinerja"
 	"ekak_kabupaten_madiun/service"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/julienschmidt/httprouter"
@@ -489,6 +490,41 @@ func (controller *RencanaKinerjaControllerImpl) CloneRencanaKinerjaByKodeOpd(wri
 		Code:   http.StatusOK,
 		Status: "success clone rencana kinerja",
 		Data:   "Berhasil clone rencana kinerja dari tahun " + cloneRequest.TahunSumber + " ke tahun " + cloneRequest.TahunTujuan + " untuk OPD " + cloneRequest.KodeOpd,
+	}
+	helper.WriteToResponseBodyWstatus(writer, webResponse)
+}
+
+func (controller *RencanaKinerjaControllerImpl) FindRekinLevel3ByPokinAtasan(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
+	pokinId := params.ByName("pokinid")
+	kodeOpd := params.ByName("kode_opd")
+	tahun := params.ByName("tahun")
+
+	pokinIdValid, err := strconv.Atoi(pokinId)
+	if err != nil {
+		webResponse := web.WebResponse{
+			Code:   http.StatusBadRequest,
+			Status: "Pokin Id Tidak Valid",
+			Data:   err.Error(),
+		}
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
+		return
+	}
+
+	rencanaKinerjaResponses, err := controller.rencanaKinerjaService.FindRekinLevel3ByPokinAtasan(request.Context(), kodeOpd, tahun, pokinIdValid)
+	if err != nil {
+		webResponse := web.WebResponse{
+			Code:   http.StatusBadRequest,
+			Status: "failed get rekin level 3 by pokin id atasan",
+			Data:   err.Error(),
+		}
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
+		return
+	}
+
+	webResponse := web.WebResponse{
+		Code:   http.StatusOK,
+		Status: "success get rekin level 3 by pokin id atasan",
+		Data:   rencanaKinerjaResponses,
 	}
 	helper.WriteToResponseBodyWstatus(writer, webResponse)
 }

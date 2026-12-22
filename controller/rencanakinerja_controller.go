@@ -23,4 +23,5 @@ type RencanaKinerjaController interface {
 	FindRekinAtasan(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
 	CloneRencanaKinerja(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
 	CloneRencanaKinerjaByKodeOpd(writer http.ResponseWriter, request *http.Request, params httprouter.Params)
+	FindRekinLevel3ByPokinAtasan(w http.ResponseWriter, r *http.Request, params httprouter.Params)
 }
