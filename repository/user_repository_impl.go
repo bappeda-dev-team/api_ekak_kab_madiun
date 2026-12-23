@@ -545,6 +545,9 @@ func (repository *UserRepositoryImpl) FindUserInfo(
 	err := tx.QueryRowContext(ctx, script, userId).Scan(
 		&user.Id,
 		&user.Nip,
+		&user.NamaPegawai,
+		&user.KodeOpd,
+		&user.NamaOpd,
 		&user.Email,
 		&user.IsActive,
 		&user.PasswordUpdatedAt,
