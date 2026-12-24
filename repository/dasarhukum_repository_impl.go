@@ -34,15 +34,17 @@ func (repository *DasarHukumRepositoryImpl) Update(ctx context.Context, tx *sql.
 
 	return dasarHukum, nil
 }
+
 func (repository *DasarHukumRepositoryImpl) FindAll(ctx context.Context, tx *sql.Tx, rekinId string) ([]domain.DasarHukum, error) {
 	script := "SELECT id, rekin_id, kode_opd, urutan, peraturan_terkait, uraian FROM tb_dasar_hukum WHERE 1=1"
-	var params []interface{}
+	var params []any
 
 	if rekinId != "" {
 		script += " AND rekin_id = ?"
 		params = append(params, rekinId)
 	}
 	script += " ORDER BY urutan ASC"
+
 	rows, err := tx.QueryContext(ctx, script, params...)
 	if err != nil {
 		return []domain.DasarHukum{}, err
@@ -50,13 +52,34 @@ func (repository *DasarHukumRepositoryImpl) FindAll(ctx context.Context, tx *sql
 	defer rows.Close()
 
 	var dasarHukum []domain.DasarHukum
+
 	for rows.Next() {
 		var dh domain.DasarHukum
-		err = rows.Scan(&dh.Id, &dh.RekinId, &dh.KodeOpd, &dh.Urutan, &dh.PeraturanTerkait, &dh.Uraian)
+		var kodeOpd sql.NullString
+
+		err = rows.Scan(
+			&dh.Id,
+			&dh.RekinId,
+			&kodeOpd,
+			&dh.Urutan,
+			&dh.PeraturanTerkait,
+			&dh.Uraian,
+		)
 		if err != nil {
 			return []domain.DasarHukum{}, err
 		}
+
+		if kodeOpd.Valid {
+			dh.KodeOpd = kodeOpd.String
+		} else {
+			dh.KodeOpd = ""
+		}
+
 		dasarHukum = append(dasarHukum, dh)
+	}
+
+	if err = rows.Err(); err != nil {
+		return []domain.DasarHukum{}, err
 	}
 
 	return dasarHukum, nil
@@ -73,11 +96,28 @@ func (repository *DasarHukumRepositoryImpl) Delete(ctx context.Context, tx *sql.
 
 func (repository *DasarHukumRepositoryImpl) FindById(ctx context.Context, tx *sql.Tx, id string) (domain.DasarHukum, error) {
 	script := "SELECT id, rekin_id, kode_opd, urutan, peraturan_terkait, uraian FROM tb_dasar_hukum WHERE id = ? ORDER BY urutan ASC"
+
 	var dh domain.DasarHukum
-	err := tx.QueryRowContext(ctx, script, id).Scan(&dh.Id, &dh.RekinId, &dh.KodeOpd, &dh.Urutan, &dh.PeraturanTerkait, &dh.Uraian)
+	var kodeOpd sql.NullString
+
+	err := tx.QueryRowContext(ctx, script, id).Scan(
+		&dh.Id,
+		&dh.RekinId,
+		&kodeOpd,
+		&dh.Urutan,
+		&dh.PeraturanTerkait,
+		&dh.Uraian,
+	)
 	if err != nil {
 		return domain.DasarHukum{}, err
 	}
+
+	if kodeOpd.Valid {
+		dh.KodeOpd = kodeOpd.String
+	} else {
+		dh.KodeOpd = ""
+	}
+
 	return dh, nil
 }
 
