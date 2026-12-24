@@ -956,14 +956,45 @@ func (service *RencanaKinerjaServiceImpl) FindAllRincianKak(ctx context.Context,
 		var isActive *bool // nil karena tidak perlu filter is_active
 		var status *string
 
-		usulanMusrebang, _ := service.UsulanMusrebangRepository.FindAll(ctx, tx, &rencanaKinerja.KodeOpd, isActive, &rencanaKinerja.Id, status)
-		usulanMandatori, _ := service.UsulanMandatoriRepository.FindAll(ctx, tx, nil, &pegawaiId, nil, &rencanaKinerja.Id)
-		usulanPokokPikiran, _ := service.UsulanPokokPikiranRepository.FindAll(ctx, tx, &rencanaKinerja.KodeOpd, isActive, &rencanaKinerja.Id, status)
-		usulanInisiatif, _ := service.UsulanInisiatifRepository.FindAll(ctx, tx, &pegawaiId, nil, &rencanaKinerja.Id)
-		dasarHukum, _ := service.DasarHukumRepository.FindAll(ctx, tx, rencanaKinerja.Id)
-		gambaranUmum, _ := service.GambaranUmumRepository.FindAll(ctx, tx, rencanaKinerja.Id)
-		inovasi, _ := service.InovasiRepository.FindAll(ctx, tx, rencanaKinerja.Id)
-		inovasiRekin, _ := service.InovasiRekinRepository.FindAll(ctx, tx, rencanaKinerja.Id)
+		usulanMusrebang, err := service.UsulanMusrebangRepository.FindAll(ctx, tx, &rencanaKinerja.KodeOpd, isActive, &rencanaKinerja.Id, status)
+		if err != nil {
+			log.Printf("ERROR USULAN MUSRENBANG: %v", err)
+		}
+
+		usulanMandatori, err := service.UsulanMandatoriRepository.FindAll(ctx, tx, nil, &pegawaiId, nil, &rencanaKinerja.Id)
+		if err != nil {
+			log.Printf("ERROR USULAN MANDATORI: %v", err)
+		}
+
+		usulanPokokPikiran, err := service.UsulanPokokPikiranRepository.FindAll(ctx, tx, &rencanaKinerja.KodeOpd, isActive, &rencanaKinerja.Id, status)
+		if err != nil {
+			log.Printf("ERROR USULAN POKOK PIKIRAN: %v", err)
+		}
+
+		usulanInisiatif, err := service.UsulanInisiatifRepository.FindAll(ctx, tx, &pegawaiId, nil, &rencanaKinerja.Id)
+		if err != nil {
+			log.Printf("ERROR USULAN INISIATIF: %v", err)
+		}
+
+		dasarHukum, err := service.DasarHukumRepository.FindAll(ctx, tx, rencanaKinerja.Id)
+		if err != nil {
+			log.Printf("ERROR DASAR HUKUM: %v", err)
+		}
+
+		gambaranUmum, err := service.GambaranUmumRepository.FindAll(ctx, tx, rencanaKinerja.Id)
+		if err != nil {
+			log.Printf("ERROR GAMBARAN UMUM: %v", err)
+		}
+
+		inovasi, err := service.InovasiRepository.FindAll(ctx, tx, rencanaKinerja.Id)
+		if err != nil {
+			log.Printf("ERROR INOVASI: %v", err)
+		}
+
+		inovasiRekin, err := service.InovasiRekinRepository.FindAll(ctx, tx, rencanaKinerja.Id)
+		if err != nil {
+			log.Printf("ERROR INOVASI REKIN: %v", err)
+		}
 
 		// Gabungkan semua usulan
 		var usulanGabungan []rencanakinerja.UsulanGabunganResponse

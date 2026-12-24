@@ -3,7 +3,6 @@ package helper
 import (
 	"ekak_kabupaten_madiun/model/domain"
 	"ekak_kabupaten_madiun/model/domain/domainmaster"
-	"ekak_kabupaten_madiun/model/web"
 	"ekak_kabupaten_madiun/model/web/dasarhukum"
 	"ekak_kabupaten_madiun/model/web/gambaranumum"
 	"ekak_kabupaten_madiun/model/web/inovasi"
@@ -18,8 +17,6 @@ import (
 	"ekak_kabupaten_madiun/model/web/tujuanopd"
 	"ekak_kabupaten_madiun/model/web/usulan"
 	visimisipemda "ekak_kabupaten_madiun/model/web/visimisi"
-	"fmt"
-	"os"
 )
 
 func ToRencanaKinerjaResponse(rencanaKinerja domain.RencanaKinerja) rencanakinerja.RencanaKinerjaResponse {
@@ -161,20 +158,6 @@ func ToUsulanMandatoriResponses(usulanMandatoris []domain.UsulanMandatori) []usu
 }
 
 func ToUsulanPokokPikiranResponse(usulanPokokPikiran domain.UsulanPokokPikiran) usulan.UsulanPokokPikiranResponse {
-	host := os.Getenv("host")
-	port := os.Getenv("port")
-	buttonActions := []web.ActionButton{
-		{
-			NameAction: "Find Id Usulan Pokok Pikiran",
-			Method:     "GET",
-			Url:        fmt.Sprintf("%s:%s/usulan_pokok_pikiran/detail/:id", host, port),
-		},
-		{
-			NameAction: "Delete Usulan Pokok Pikiran Terpilih",
-			Method:     "DELETE",
-			Url:        fmt.Sprintf("%s:%s/usulan_terpilih/delete/:id_usulan", host, port),
-		},
-	}
 	return usulan.UsulanPokokPikiranResponse{
 		Id:        usulanPokokPikiran.Id,
 		Usulan:    usulanPokokPikiran.Usulan,
@@ -186,7 +169,6 @@ func ToUsulanPokokPikiranResponse(usulanPokokPikiran domain.UsulanPokokPikiran) 
 		Status:    usulanPokokPikiran.Status,
 		IsActive:  usulanPokokPikiran.IsActive,
 		CreatedAt: usulanPokokPikiran.CreatedAt.Format("2006-01-02"),
-		Action:    buttonActions,
 	}
 }
 
@@ -199,20 +181,6 @@ func ToUsulanPokokPikiranResponses(usulanPokokPikirans []domain.UsulanPokokPikir
 }
 
 func ToUsulanInisiatifResponse(usulanInisiatif domain.UsulanInisiatif) usulan.UsulanInisiatifResponse {
-	host := os.Getenv("host")
-	port := os.Getenv("port")
-	buttonActions := []web.ActionButton{
-		{
-			NameAction: "Find Id Usulan Inisiatif",
-			Method:     "GET",
-			Url:        fmt.Sprintf("%s:%s/usulan_inisiatif/detail/:id", host, port),
-		},
-		{
-			NameAction: "Delete Usulan Inisiatif Terpilih",
-			Method:     "DELETE",
-			Url:        fmt.Sprintf("%s:%s/usulan_terpilih/delete/:id_usulan", host, port),
-		},
-	}
 	return usulan.UsulanInisiatifResponse{
 		Id:        usulanInisiatif.Id,
 		Usulan:    usulanInisiatif.Usulan,
@@ -224,7 +192,6 @@ func ToUsulanInisiatifResponse(usulanInisiatif domain.UsulanInisiatif) usulan.Us
 		KodeOpd:   usulanInisiatif.KodeOpd,
 		Status:    usulanInisiatif.Status,
 		CreatedAt: usulanInisiatif.CreatedAt.Format("2006-01-02"),
-		Action:    buttonActions,
 	}
 }
 
@@ -257,32 +224,12 @@ func ToUsulanTerpilihResponses(usulanTerpilihs []domain.UsulanTerpilih) []usulan
 }
 
 func ToGambaranUmumResponse(gambaranUmum domain.GambaranUmum) gambaranumum.GambaranUmumResponse {
-	host := os.Getenv("host")
-	port := os.Getenv("port")
-	buttonActions := []web.ActionButton{
-		{
-			NameAction: "Find By Id Gambaran Umum",
-			Method:     "GET",
-			Url:        fmt.Sprintf("%s:%s/gambaran_umum/detail/:id", host, port),
-		},
-		{
-			NameAction: "Update Gambaran Umum",
-			Method:     "PUT",
-			Url:        fmt.Sprintf("%s:%s/gambaran_umum/update/:id", host, port),
-		},
-		{
-			NameAction: "Delete Gambaran Umum",
-			Method:     "DELETE",
-			Url:        fmt.Sprintf("%s:%s/gambaran_umum/delete/:id", host, port),
-		},
-	}
 	return gambaranumum.GambaranUmumResponse{
 		Id:           gambaranUmum.Id,
 		RekinId:      gambaranUmum.RekinId,
 		KodeOpd:      gambaranUmum.KodeOpd,
 		Urutan:       gambaranUmum.Urutan,
 		GambaranUmum: gambaranUmum.GambaranUmum,
-		Action:       buttonActions,
 	}
 }
 
@@ -294,25 +241,6 @@ func ToGambaranUmumResponses(gambaranUmums []domain.GambaranUmum) []gambaranumum
 	return gambaranUmumResponses
 }
 func ToInovasiRekinResponse(inovasiRekin domain.InovasiRekin) inovasirekin.InovasiRekinResponse {
-	host := os.Getenv("host")
-	port := os.Getenv("port")
-	buttonActions := []web.ActionButton{
-		{
-			NameAction: "Find By Id Inovasi Rekin",
-			Method:     "GET",
-			Url:        fmt.Sprintf("%s:%s/inovasi_rekin/detail/:id", host, port),
-		},
-		{
-			NameAction: "Update Inovasi Rekin",
-			Method:     "PUT",
-			Url:        fmt.Sprintf("%s:%s/inovasi_rekin/update/:id", host, port),
-		},
-		{
-			NameAction: "Delete Inovasi Rekin",
-			Method:     "DELETE",
-			Url:        fmt.Sprintf("%s:%s/inovasi_rekin/delete/:id", host, port),
-		},
-	}
 	return inovasirekin.InovasiRekinResponse{
 		Id:                inovasiRekin.Id,
 		RekinId:           inovasiRekin.RekinId,
@@ -331,7 +259,6 @@ func ToInovasiRekinResponse(inovasiRekin domain.InovasiRekin) inovasirekin.Inova
 		NamaNipInovator:   inovasiRekin.NamaNipInovator,
 		Level:             inovasiRekin.Level,
 		PegawaiId:         inovasiRekin.PegawaiId,
-		Action:            buttonActions,
 	}
 }
 
@@ -376,25 +303,6 @@ func ToInovasiLaporanResponses(inovasiRekins []domain.InovasiLaporan) []inovasir
 }
 
 func ToDasarHukumResponse(dasarHukum domain.DasarHukum) dasarhukum.DasarHukumResponse {
-	host := os.Getenv("host")
-	port := os.Getenv("port")
-	buttonActions := []web.ActionButton{
-		{
-			NameAction: "Find By Id Dasar Hukum",
-			Method:     "GET",
-			Url:        fmt.Sprintf("%s:%s/dasar_hukum/detail/:id", host, port),
-		},
-		{
-			NameAction: "Update Dasar Hukum",
-			Method:     "PUT",
-			Url:        fmt.Sprintf("%s:%s/dasar_hukum/update/:id", host, port),
-		},
-		{
-			NameAction: "Delete Dasar Hukum",
-			Method:     "DELETE",
-			Url:        fmt.Sprintf("%s:%s/dasar_hukum/delete/:id", host, port),
-		},
-	}
 	return dasarhukum.DasarHukumResponse{
 		Id:               dasarHukum.Id,
 		RekinId:          dasarHukum.RekinId,
@@ -402,7 +310,6 @@ func ToDasarHukumResponse(dasarHukum domain.DasarHukum) dasarhukum.DasarHukumRes
 		Urutan:           dasarHukum.Urutan,
 		PeraturanTerkait: dasarHukum.PeraturanTerkait,
 		Uraian:           dasarHukum.Uraian,
-		Action:           buttonActions,
 	}
 }
 
@@ -415,25 +322,6 @@ func ToDasarHukumResponses(dasarHukums []domain.DasarHukum) []dasarhukum.DasarHu
 }
 
 func ToInovasiResponse(Inovasi domain.Inovasi) inovasi.InovasiResponse {
-	host := os.Getenv("host")
-	port := os.Getenv("port")
-	buttonActions := []web.ActionButton{
-		{
-			NameAction: "Find By Id Inovasi",
-			Method:     "GET",
-			Url:        fmt.Sprintf("%s:%s/inovasi/detail/:id", host, port),
-		},
-		{
-			NameAction: "Update Inovasi",
-			Method:     "PUT",
-			Url:        fmt.Sprintf("%s:%s/inovasi/update/:id", host, port),
-		},
-		{
-			NameAction: "Delete Inovasi",
-			Method:     "DELETE",
-			Url:        fmt.Sprintf("%s:%s/inovasi/delete/:id", host, port),
-		},
-	}
 	return inovasi.InovasiResponse{
 		Id:                    Inovasi.Id,
 		RekinId:               Inovasi.RekinId,
@@ -441,7 +329,6 @@ func ToInovasiResponse(Inovasi domain.Inovasi) inovasi.InovasiResponse {
 		JudulInovasi:          Inovasi.JudulInovasi,
 		JenisInovasi:          Inovasi.JenisInovasi,
 		GambaranNilaiKebaruan: Inovasi.GambaranNilaiKebaruan,
-		Action:                buttonActions,
 	}
 }
 
