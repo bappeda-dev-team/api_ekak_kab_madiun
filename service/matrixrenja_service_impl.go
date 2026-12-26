@@ -52,6 +52,7 @@ func (service *MatrixRenjaServiceImpl) GetRenja(ctx context.Context, kodeOpd, ta
 	}
 	defer tx.Rollback()
 
+	// start - primary data
 	// check opd exists
 	opd, err := service.OpdRepository.FindByKodeOpd(ctx, tx, kodeOpd)
 	if err != nil {
@@ -90,7 +91,7 @@ func (service *MatrixRenjaServiceImpl) GetRenja(ctx context.Context, kodeOpd, ta
 		return renja.RanwalMatrixResponse{}, err
 	}
 	if len(renjas) == 0 {
-		return renja.RanwalMatrixResponse{}, fmt.Errorf("terjadi kesalahan pada penyusunan data renja")
+		return renja.RanwalMatrixResponse{}, nil
 	}
 	kodeSet := make(map[string]struct{})
 	kodes := make([]string, 0)
@@ -137,6 +138,7 @@ func (service *MatrixRenjaServiceImpl) GetRenja(ctx context.Context, kodeOpd, ta
 			kodeIndikators = append(kodeIndikators, kode)
 		}
 	}
+	// end - primary data
 	// get target
 	jenisTarget := jenisPagu
 	targetIndikators, err := service.getTargetWithJenis(ctx, tx, tahun, jenisTarget, kodeIndikators)
@@ -147,6 +149,7 @@ func (service *MatrixRenjaServiceImpl) GetRenja(ctx context.Context, kodeOpd, ta
 	indikatorRanwal := service.mapIndikatorWithTargets(
 		indikatorRenjas, targetIndikators,
 	)
+	// get pagu
 	jenisPaguX := "renstra"
 	paguRenjas, err := service.MatrixRenjaRepository.GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans(ctx, tx, kodeOpd, tahun, jenisPaguX, kodeSubkegiatans)
 	if err != nil {
@@ -206,16 +209,18 @@ func (s *MatrixRenjaServiceImpl) mapIndikatorWithTargets(
 			// Buat indikator jika belum tersedia
 			idx, exists := indikatorIndex[nama]
 			if !exists {
-				targetResponses := make(
-					[]renja.TargetLayerResponse, 0,
-				)
+				targetRanwals := make([]renja.TargetLayerResponse, 0)
+				targetRankhirs := make([]renja.TargetLayerResponse, 0)
+				targetPenetapans := make([]renja.TargetLayerResponse, 0)
 
 				responses = append(
 					responses,
 					renja.IndikatorMatrixResponse{
-						KodeIndikator: indikator.KodeIndikator,
-						Indikator:     nama,
-						TargetRanwals: &targetResponses,
+						KodeIndikator:    indikator.KodeIndikator,
+						Indikator:        nama,
+						TargetRanwals:    &targetRanwals,
+						TargetRankhirs:   &targetRankhirs,
+						TargetPenetapans: &targetPenetapans,
 					},
 				)
 
@@ -241,17 +246,49 @@ func (s *MatrixRenjaServiceImpl) mapIndikatorWithTargets(
 					continue
 				}
 
-				*indikatorResponse.TargetRanwals = append(
-					*indikatorResponse.TargetRanwals,
-					renja.TargetLayerResponse{
-						Id:          target.Id,
-						IndikatorId: target.IndikatorId,
-						Target:      target.Target,
-						Satuan:      target.Satuan,
-						Tahun:       target.Tahun,
-						Jenis:       target.Jenis,
-					},
-				)
+				jenisTarget := target.Jenis
+
+				if jenisTarget == "renstra" {
+					*indikatorResponse.TargetRanwals = append(
+						*indikatorResponse.TargetRanwals,
+						renja.TargetLayerResponse{
+							Id:          target.Id,
+							IndikatorId: target.IndikatorId,
+							Target:      target.Target,
+							Satuan:      target.Satuan,
+							Tahun:       target.Tahun,
+							Jenis:       target.Jenis,
+						},
+					)
+				}
+				if jenisTarget == "rankhir" {
+					*indikatorResponse.TargetRankhirs = append(
+						*indikatorResponse.TargetRankhirs,
+						renja.TargetLayerResponse{
+							Id:          target.Id,
+							IndikatorId: target.IndikatorId,
+							Target:      target.Target,
+							Satuan:      target.Satuan,
+							Tahun:       target.Tahun,
+							Jenis:       target.Jenis,
+						},
+					)
+
+				}
+				if jenisTarget == "penetapan" {
+					*indikatorResponse.TargetPenetapans = append(
+						*indikatorResponse.TargetPenetapans,
+						renja.TargetLayerResponse{
+							Id:          target.Id,
+							IndikatorId: target.IndikatorId,
+							Target:      target.Target,
+							Satuan:      target.Satuan,
+							Tahun:       target.Tahun,
+							Jenis:       target.Jenis,
+						},
+					)
+
+				}
 
 			}
 		}
@@ -384,10 +421,17 @@ func (s *MatrixRenjaServiceImpl) getTargetWithJenis(
 	tahun, jenisPagu string,
 	kodeIndikators []string,
 ) (map[string][]domain.Target, error) {
+	var jenisTargets []string
 	if jenisPagu == "ranwal" {
-		jenisPagu = ""
+		jenisTargets = append(jenisTargets, "renstra")
 	}
-	targets, err := s.MatrixRenjaRepository.FindTargetByJenisTargetAndKodeIndikators(ctx, tx, tahun, jenisPagu, kodeIndikators)
+	if jenisPagu == "rankhir" {
+		jenisTargets = append(jenisTargets, "renstra", "rankhir")
+	}
+	if jenisPagu == "penetapan" {
+		jenisTargets = append(jenisTargets, "rankhir", "penetapan")
+	}
+	targets, err := s.MatrixRenjaRepository.FindTargetByJenisTargetAndKodeIndikators(ctx, tx, tahun, jenisTargets, kodeIndikators)
 	if err != nil {
 		return nil, fmt.Errorf(
 			"gagal mengambil target %s tahun %s: %w",

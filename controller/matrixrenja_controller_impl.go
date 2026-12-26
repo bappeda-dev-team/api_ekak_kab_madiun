@@ -71,23 +71,38 @@ func (controller *MatrixRenjaControllerImpl) GetRenjaRanwal(writer http.Response
 func (controller *MatrixRenjaControllerImpl) GetRenjaRankhir(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
 	kodeOpd := params.ByName("kode_opd")
 	tahun := params.ByName("tahun")
-	matrixRenjaResponses, err := controller.MatrixRenjaService.GetRenjaRankhir(request.Context(), kodeOpd, tahun)
+	if !helper.IsValidTahun(tahun) {
+		webResponse := web.WebResponse{
+			Code:   http.StatusBadRequest,
+			Status: http.StatusText(500),
+			Data:   nil,
+		}
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
+		return
+	}
+
+	jenisPagu := "rankhir"
+	matrixRenjaResponse, err := controller.MatrixRenjaService.GetRenja(request.Context(), kodeOpd, tahun, jenisPagu)
 	if err != nil {
 		webResponse := web.WebResponse{
-			Code:   400,
-			Status: "BAD_REQUEST",
+			Code:   500,
+			Status: http.StatusText(500),
 			Data:   err.Error(),
 		}
-		helper.WriteToResponseBody(writer, webResponse)
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
 		return
+	}
+
+	dataResponse := []renja.RanwalMatrixResponse{
+		matrixRenjaResponse,
 	}
 
 	webResponse := web.WebResponse{
 		Code:   200,
-		Status: "Succes Get Matrix Renja Rankhir",
-		Data:   matrixRenjaResponses,
+		Status: "OK",
+		Data:   dataResponse,
 	}
-	helper.WriteToResponseBody(writer, webResponse)
+	helper.WriteToResponseBodyWstatus(writer, webResponse)
 }
 
 // @Summary      Matrix Renja Penetapan

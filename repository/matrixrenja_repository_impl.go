@@ -1699,11 +1699,14 @@ func (r *MatrixRenjaRepositoryImpl) GetIndikatorRenjaByKodeOpdKodes(ctx context.
 
 func (repository *MatrixRenjaRepositoryImpl) FindTargetByJenisTargetAndKodeIndikators(
 	ctx context.Context, tx *sql.Tx,
-	tahun, jenisTarget string, kodeIndikators []string,
+	tahun string, jenisTargets []string, kodeIndikators []string,
 ) (map[string][]domain.Target, error) {
 	const op = "matrixrenja_repository.FindTargetByJenisTargetAndKodeIndikators"
 
 	if len(kodeIndikators) == 0 {
+		return map[string][]domain.Target{}, nil
+	}
+	if len(jenisTargets) == 0 {
 		return map[string][]domain.Target{}, nil
 	}
 
@@ -1715,11 +1718,11 @@ func (repository *MatrixRenjaRepositoryImpl) FindTargetByJenisTargetAndKodeIndik
 		   tr.jenis,
 	           tr.tahun
 	    FROM tb_target tr
-	    WHERE tr.jenis = ? AND tr.tahun = ?
+	    WHERE tr.tahun = ?
  	    AND tr.indikator_id IN (?)
+	    AND tr.jenis IN (?)
 	`
-	query, args := helper.BuildInQueryString(baseQuery, kodeIndikators)
-	args = append([]any{jenisTarget, tahun}, args...)
+	query, args := helper.BuildInQueryWithManyArgs(baseQuery, tahun, kodeIndikators, jenisTargets)
 
 	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
