@@ -17,6 +17,7 @@ type MatrixRenjaServiceImpl struct {
 	MatrixRenjaRepository repository.MatrixRenjaRepository
 	PeriodeRepository     repository.PeriodeRepository
 	PegawaiRepository     repository.PegawaiRepository
+	OpdRepository         repository.OpdRepository
 	DB                    *sql.DB
 }
 
@@ -24,33 +25,502 @@ func NewMatrixRenjaServiceImpl(
 	matrixRenjaRepository repository.MatrixRenjaRepository,
 	periodeRepository repository.PeriodeRepository,
 	pegawaiRepository repository.PegawaiRepository,
+	opdRepository repository.OpdRepository,
 	db *sql.DB,
 ) *MatrixRenjaServiceImpl {
 	return &MatrixRenjaServiceImpl{
 		MatrixRenjaRepository: matrixRenjaRepository,
 		PeriodeRepository:     periodeRepository,
 		PegawaiRepository:     pegawaiRepository,
+		OpdRepository:         opdRepository,
 		DB:                    db,
 	}
 }
 
-func (service *MatrixRenjaServiceImpl) GetRenja(ctx context.Context, kodeOpd, tahun, jenisPagu string) ([]renja.RanwalMatrixResponse, error) {
+type RenjaHierarchyData struct {
+	Indikator map[string][]renja.IndikatorMatrixResponse
+
+	PaguRanwal    map[string]int64
+	PaguRankhir   map[string]int64
+	PaguPenetapan map[string]int64
+}
+
+func (service *MatrixRenjaServiceImpl) GetRenja(ctx context.Context, kodeOpd, tahun, jenisPagu string) (renja.RanwalMatrixResponse, error) {
 	tx, err := service.DB.Begin()
 	if err != nil {
-		return nil, err
+		return renja.RanwalMatrixResponse{}, err
 	}
 	defer tx.Rollback()
-	// Service yang menentukan jenis indikator dan jenis pagu
-	data, err := service.MatrixRenjaRepository.GetRenja(ctx, tx, kodeOpd, tahun, jenisPagu)
+
+	// start - primary data
+	// check opd exists
+	opd, err := service.OpdRepository.FindByKodeOpd(ctx, tx, kodeOpd)
 	if err != nil {
-		return nil, err
+		return renja.RanwalMatrixResponse{}, fmt.Errorf("TIDAK DITEMUKAN OPD DENGAN KODE: %s", kodeOpd)
 	}
-	result := service.transformToResponse(data, kodeOpd, tahun)
-	if err := tx.Commit(); err != nil {
-		return nil, err
+	namaOpd := opd.NamaOpd
+	namaKepala := opd.NamaKepalaOpd
+	nipKepala := opd.NIPKepalaOpd
+	// find sub terpilih
+	subTerpilihs, err := service.MatrixRenjaRepository.GetSubTerpilihByKodeOpdTahun(ctx, tx, kodeOpd, tahun)
+	if err != nil {
+		return renja.RanwalMatrixResponse{}, err
 	}
-	return result, nil
+	if len(subTerpilihs) == 0 {
+		return renja.RanwalMatrixResponse{}, fmt.Errorf("subkegiatan belum dipilih untuk opd ini")
+	}
+	kodeSubkegiatans := make([]string, 0, len(subTerpilihs))
+	seenSub := make(map[string]struct{})
+
+	for _, sub := range subTerpilihs {
+		kode := sub.KodeSubKegiatan
+		if kode == "" {
+			continue
+		}
+
+		if _, exists := seenSub[kode]; exists {
+			continue
+		}
+
+		seenSub[kode] = struct{}{}
+		kodeSubkegiatans = append(kodeSubkegiatans, kode)
+	}
+
+	renjas, err := service.MatrixRenjaRepository.GetRenjaBySubTerpilihs(ctx, tx, kodeSubkegiatans)
+	if err != nil {
+		return renja.RanwalMatrixResponse{}, err
+	}
+	if len(renjas) == 0 {
+		return renja.RanwalMatrixResponse{}, nil
+	}
+	kodeSet := make(map[string]struct{})
+	kodes := make([]string, 0)
+
+	for _, r := range renjas {
+		hierarchyCodes := []string{
+			r.KodeUrusan,
+			r.KodeBidangUrusan,
+			r.KodeProgram,
+			r.KodeKegiatan,
+			r.KodeSubKegiatan,
+		}
+
+		for _, kode := range hierarchyCodes {
+			if kode == "" {
+				continue
+			}
+
+			if _, exists := kodeSet[kode]; exists {
+				continue
+			}
+
+			kodeSet[kode] = struct{}{}
+			kodes = append(kodes, kode)
+		}
+	}
+	// get indikator
+	indikatorRenjas, err := service.MatrixRenjaRepository.GetIndikatorRenjaByKodeOpdKodes(ctx, tx, kodeOpd, kodes)
+	if err != nil {
+		return renja.RanwalMatrixResponse{}, err
+	}
+	kodeIndikators := make([]string, 0)
+	seen := make(map[string]struct{})
+
+	for _, indikators := range indikatorRenjas {
+		for _, indikator := range indikators {
+			kode := indikator.KodeIndikator
+
+			if _, exists := seen[kode]; exists {
+				continue
+			}
+
+			seen[kode] = struct{}{}
+			kodeIndikators = append(kodeIndikators, kode)
+		}
+	}
+	// end - primary data
+	// get target
+	jenisTarget := jenisPagu
+	targetIndikators, err := service.getTargetWithJenis(ctx, tx, tahun, jenisTarget, kodeIndikators)
+	if err != nil {
+		return renja.RanwalMatrixResponse{}, err
+	}
+	// mapping indikator - target
+	indikatorRanwal := service.mapIndikatorWithTargets(
+		indikatorRenjas, targetIndikators,
+	)
+	// get pagu
+	//jenisPaguX := "renstra"
+	paguRenjas, err := service.getPaguWithJenis(ctx, tx, kodeOpd, tahun, jenisPagu, kodeSubkegiatans)
+	if err != nil {
+		return renja.RanwalMatrixResponse{}, err
+	}
+	var paguTotalRanwal, paguTotalRankhir, paguTotalPenetapan int64
+	for _, pagu := range paguRenjas.PaguRanwal {
+		paguTotalRanwal += pagu
+	}
+	for _, pagu := range paguRenjas.PaguRankhir {
+		paguTotalRankhir += pagu
+	}
+	for _, pagu := range paguRenjas.PaguPenetapan {
+		paguTotalPenetapan += pagu
+	}
+	// susun sebagai hierarki renja
+	hierarchyResponse := service.buildRenjaHierarchy(
+		renjas,
+		RenjaHierarchyData{
+			Indikator:     indikatorRanwal,
+			PaguRanwal:    paguRenjas.PaguRanwal,
+			PaguRankhir:   paguRenjas.PaguRankhir,
+			PaguPenetapan: paguRenjas.PaguPenetapan,
+		},
+	)
+	responses := renja.RanwalMatrixResponse{
+		NamaOpd:       namaOpd,
+		KodeOpd:       kodeOpd,
+		NipKepalaOpd:  nipKepala,
+		NamaKepalaOpd: namaKepala,
+		Tahun:         tahun,
+		PaguRanwal:    paguTotalRanwal,
+		PaguRankhir:   paguTotalRankhir,
+		PaguPenetapan: paguTotalPenetapan,
+		Urusan:        hierarchyResponse,
+	}
+
+	return responses, nil
 }
+
+func (s *MatrixRenjaServiceImpl) mapIndikatorWithTargets(
+	indikatorMap map[string][]domain.Indikator,
+	targetMap map[string][]domain.Target,
+) map[string][]renja.IndikatorMatrixResponse {
+
+	result := make(
+		map[string][]renja.IndikatorMatrixResponse,
+		len(indikatorMap),
+	)
+
+	for kode, indikators := range indikatorMap {
+		responses := make(
+			[]renja.IndikatorMatrixResponse,
+			0,
+			len(indikators),
+		)
+
+		// Nama indikator -> index pada responses
+		indikatorIndex := make(map[string]int)
+
+		for _, indikator := range indikators {
+			nama := strings.TrimSpace(indikator.Indikator)
+			if nama == "" {
+				continue
+			}
+
+			// Buat indikator jika belum tersedia
+			idx, exists := indikatorIndex[nama]
+			if !exists {
+				targetRanwals := make([]renja.TargetLayerResponse, 0)
+				targetRankhirs := make([]renja.TargetLayerResponse, 0)
+				targetPenetapans := make([]renja.TargetLayerResponse, 0)
+
+				responses = append(
+					responses,
+					renja.IndikatorMatrixResponse{
+						KodeIndikator:    indikator.KodeIndikator,
+						Indikator:        nama,
+						TargetRanwals:    &targetRanwals,
+						TargetRankhirs:   &targetRankhirs,
+						TargetPenetapans: &targetPenetapans,
+					},
+				)
+
+				idx = len(responses) - 1
+				indikatorIndex[nama] = idx
+			}
+
+			indikatorResponse := &responses[idx]
+
+			// ambil target berdasarkan kode indikator asli
+			targets := targetMap[indikator.KodeIndikator]
+
+			for _, target := range targets {
+				if strings.TrimSpace(target.IndikatorId) == "" {
+					continue
+				}
+
+				if strings.TrimSpace(target.Target) == "-" {
+					continue
+				}
+
+				if target.IndikatorId != indikator.KodeIndikator {
+					continue
+				}
+
+				jenisTarget := target.Jenis
+
+				if jenisTarget == "renstra" {
+					*indikatorResponse.TargetRanwals = append(
+						*indikatorResponse.TargetRanwals,
+						renja.TargetLayerResponse{
+							Id:          target.Id,
+							IndikatorId: target.IndikatorId,
+							Target:      target.Target,
+							Satuan:      target.Satuan,
+							Tahun:       target.Tahun,
+							Jenis:       target.Jenis,
+						},
+					)
+				}
+				if jenisTarget == "rankhir" {
+					*indikatorResponse.TargetRankhirs = append(
+						*indikatorResponse.TargetRankhirs,
+						renja.TargetLayerResponse{
+							Id:          target.Id,
+							IndikatorId: target.IndikatorId,
+							Target:      target.Target,
+							Satuan:      target.Satuan,
+							Tahun:       target.Tahun,
+							Jenis:       target.Jenis,
+						},
+					)
+
+				}
+				if jenisTarget == "penetapan" {
+					*indikatorResponse.TargetPenetapans = append(
+						*indikatorResponse.TargetPenetapans,
+						renja.TargetLayerResponse{
+							Id:          target.Id,
+							IndikatorId: target.IndikatorId,
+							Target:      target.Target,
+							Satuan:      target.Satuan,
+							Tahun:       target.Tahun,
+							Jenis:       target.Jenis,
+						},
+					)
+
+				}
+
+			}
+		}
+		result[kode] = responses
+	}
+
+	return result
+}
+
+func (s *MatrixRenjaServiceImpl) buildRenjaHierarchy(
+	renjas []domain.SubKegiatanQuery,
+	data RenjaHierarchyData,
+) []renja.UrusanResponse {
+
+	responses := make([]renja.UrusanResponse, 0)
+
+	urusanIndex := make(map[string]int)
+	bidangIndex := make(map[string]int)
+	programIndex := make(map[string]int)
+	kegiatanIndex := make(map[string]int)
+	seenSub := make(map[string]struct{})
+
+	for _, r := range renjas {
+		// URUSAN
+		ur, exists := urusanIndex[r.KodeUrusan]
+		if !exists {
+			responses = append(responses, renja.UrusanResponse{
+				Kode:         r.KodeUrusan,
+				Nama:         r.NamaUrusan,
+				Jenis:        "urusans",
+				BidangUrusan: make([]renja.BidangUrusanResponse, 0),
+			})
+			ur = len(responses) - 1
+			urusanIndex[r.KodeUrusan] = ur
+
+		}
+		urusan := &responses[ur]
+		// BIDANG URUSAN
+		bi, exists := bidangIndex[r.KodeBidangUrusan]
+		if !exists {
+			urusan.BidangUrusan = append(
+				urusan.BidangUrusan,
+				renja.BidangUrusanResponse{
+					Kode:    r.KodeBidangUrusan,
+					Nama:    r.NamaBidangUrusan,
+					Jenis:   "bidang_urusans",
+					Program: make([]renja.ProgramResponse, 0),
+				},
+			)
+
+			bi = len(urusan.BidangUrusan) - 1
+			bidangIndex[r.KodeBidangUrusan] = bi
+		}
+		bidang := &urusan.BidangUrusan[bi]
+
+		// PROGRAM
+		prg, exists := programIndex[r.KodeProgram]
+		if !exists {
+			kodeProgram := r.KodeProgram
+			bidang.Program = append(
+				bidang.Program,
+				renja.ProgramResponse{
+					Kode:      kodeProgram,
+					Nama:      r.NamaProgram,
+					Jenis:     "programs",
+					Indikator: data.Indikator[kodeProgram],
+					Kegiatan:  make([]renja.KegiatanResponse, 0),
+				},
+			)
+
+			prg = len(bidang.Program) - 1
+			programIndex[r.KodeProgram] = prg
+		}
+		program := &bidang.Program[prg]
+
+		// KEGIATAN
+		keg, exists := kegiatanIndex[r.KodeKegiatan]
+		if !exists {
+			kodeKegiatan := r.KodeKegiatan
+			program.Kegiatan = append(
+				program.Kegiatan,
+				renja.KegiatanResponse{
+					Kode:        kodeKegiatan,
+					Nama:        r.NamaKegiatan,
+					Jenis:       "kegiatans",
+					Indikator:   data.Indikator[kodeKegiatan],
+					SubKegiatan: make([]renja.SubKegiatanResponse, 0),
+				},
+			)
+
+			keg = len(program.Kegiatan) - 1
+			kegiatanIndex[r.KodeKegiatan] = keg
+		}
+		kegiatan := &program.Kegiatan[keg]
+
+		// SUBKEGIATAN
+		if _, exists := seenSub[r.KodeSubKegiatan]; exists {
+			continue
+		}
+
+		kodeSubkegiatan := r.KodeSubKegiatan
+		seenSub[r.KodeSubKegiatan] = struct{}{}
+		paguRanwal := data.PaguRanwal[kodeSubkegiatan]
+		paguRankhir := data.PaguRankhir[kodeSubkegiatan]
+		paguPenetapan := data.PaguPenetapan[kodeSubkegiatan]
+
+		kegiatan.SubKegiatan = append(
+			kegiatan.SubKegiatan,
+			renja.SubKegiatanResponse{
+				Kode:          kodeSubkegiatan,
+				Nama:          r.NamaSubKegiatan,
+				Jenis:         "subkegiatans",
+				Indikator:     data.Indikator[kodeSubkegiatan],
+				PaguRanwal:    paguRanwal,
+				PaguRankhir:   paguRankhir,
+				PaguPenetapan: paguPenetapan,
+			},
+		)
+
+		// AGREGASI PAGU RANWAL
+		kegiatan.PaguRanwal += paguRanwal
+		program.PaguRanwal += paguRanwal
+		bidang.PaguRanwal += paguRanwal
+		urusan.PaguRanwal += paguRanwal
+
+		// AGREGASI PAGU RANKHIR
+		kegiatan.PaguRankhir += paguRankhir
+		program.PaguRankhir += paguRankhir
+		bidang.PaguRankhir += paguRankhir
+		urusan.PaguRankhir += paguRankhir
+
+		// AGREGASI PAGU PENETAPAN
+		kegiatan.PaguPenetapan += paguPenetapan
+		program.PaguPenetapan += paguPenetapan
+		bidang.PaguPenetapan += paguPenetapan
+		urusan.PaguPenetapan += paguPenetapan
+
+	}
+
+	return responses
+}
+
+func (s *MatrixRenjaServiceImpl) getTargetWithJenis(
+	ctx context.Context,
+	tx *sql.Tx,
+	tahun, jenisPagu string,
+	kodeIndikators []string,
+) (map[string][]domain.Target, error) {
+	var jenisTargets []string
+	if jenisPagu == "ranwal" {
+		jenisTargets = append(jenisTargets, "renstra")
+	}
+	if jenisPagu == "rankhir" {
+		jenisTargets = append(jenisTargets, "renstra", "rankhir")
+	}
+	if jenisPagu == "penetapan" {
+		jenisTargets = append(jenisTargets, "rankhir", "penetapan")
+	}
+	targets, err := s.MatrixRenjaRepository.FindTargetByJenisTargetAndKodeIndikators(ctx, tx, tahun, jenisTargets, kodeIndikators)
+	if err != nil {
+		return nil, fmt.Errorf(
+			"gagal mengambil target %s tahun %s: %w",
+			jenisPagu, tahun, err,
+		)
+	}
+	return targets, nil
+}
+
+func (s *MatrixRenjaServiceImpl) getPaguWithJenis(
+	ctx context.Context,
+	tx *sql.Tx,
+	kodeOpd,
+	tahun,
+	jenisPagu string,
+	kodeSubkegiatans []string,
+) (RenjaHierarchyData, error) {
+	var data RenjaHierarchyData
+	var err error
+
+	switch jenisPagu {
+	case "ranwal":
+		data.PaguRanwal, err = s.MatrixRenjaRepository.GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans(
+			ctx, tx, kodeOpd, tahun, "renstra", kodeSubkegiatans,
+		)
+		if err != nil {
+			return RenjaHierarchyData{}, err
+		}
+
+	case "rankhir":
+		data.PaguRanwal, err = s.MatrixRenjaRepository.GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans(
+			ctx, tx, kodeOpd, tahun, "renstra", kodeSubkegiatans,
+		)
+		if err != nil {
+			return RenjaHierarchyData{}, err
+		}
+		data.PaguRankhir, err = s.MatrixRenjaRepository.GetPaguRankhirByKodeOpdTahunKodeSubkegiatans(
+			ctx, tx, kodeOpd, tahun, kodeSubkegiatans)
+		if err != nil {
+			return RenjaHierarchyData{}, err
+		}
+
+	case "penetapan":
+		data.PaguRankhir, err = s.MatrixRenjaRepository.GetPaguRankhirByKodeOpdTahunKodeSubkegiatans(
+			ctx, tx, kodeOpd, tahun, kodeSubkegiatans,
+		)
+		if err != nil {
+			return RenjaHierarchyData{}, err
+		}
+		data.PaguPenetapan, err = s.MatrixRenjaRepository.GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans(
+			ctx, tx, kodeOpd, tahun, "penetapan", kodeSubkegiatans,
+		)
+		if err != nil {
+			return RenjaHierarchyData{}, err
+		}
+
+	default:
+		return RenjaHierarchyData{}, fmt.Errorf("jenis pagu tidak valid: %s", jenisPagu)
+	}
+
+	return data, nil
+}
+
 func (service *MatrixRenjaServiceImpl) GetRenjaRankhir(ctx context.Context, kodeOpd, tahun string) ([]renja.RankhirMatrixResponse, error) {
 	tx, err := service.DB.Begin()
 	if err != nil {

@@ -29,4 +29,12 @@ type MatrixRenjaRepository interface {
 	GetRenjaV2(ctx context.Context, tx *sql.Tx, kodeOpd, tahun, jenisPagu string) ([]domain.SubKegiatanQuery, error)
 	GetRenjaRankhirV2(ctx context.Context, tx *sql.Tx, kodeOpd, tahun string) ([]domain.SubKegiatanQuery, error)
 	GetRenjaPenetapanV2(ctx context.Context, tx *sql.Tx, kodeOpd, tahun string, jenisPagu string) ([]domain.SubKegiatanQuery, error)
+
+	GetSubTerpilihByKodeOpdTahun(ctx context.Context, tx *sql.Tx, kodeOpd, tahun string) ([]domain.SubKegiatan, error)
+	// V-ULTIMATE
+	GetRenjaBySubTerpilihs(ctx context.Context, tx *sql.Tx, kodeSubkegiatans []string) ([]domain.SubKegiatanQuery, error)
+	GetIndikatorRenjaByKodeOpdKodes(ctx context.Context, tx *sql.Tx, kodeOpd string, kodes []string) (map[string][]domain.Indikator, error)
+	FindTargetByJenisTargetAndKodeIndikators(ctx context.Context, tx *sql.Tx, tahuns string, jenisTargets []string, kodeIndikators []string) (map[string][]domain.Target, error)
+	GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans(ctx context.Context, tx *sql.Tx, kodeOpd, tahun, jenisPagu string, kodeSubkegiatans []string) (map[string]int64, error)
+	GetPaguRankhirByKodeOpdTahunKodeSubkegiatans(ctx context.Context, tx *sql.Tx, kodeOpd, tahun string, kodeSubkegiatans []string) (map[string]int64, error)
 }

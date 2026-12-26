@@ -299,6 +299,13 @@ var reviewSet = wire.NewSet(
 	wire.Bind(new(controller.ReviewController), new(*controller.ReviewControllerImpl)),
 )
 
+var pdfkakSet = wire.NewSet(
+	service.NewPdfKakServiceImpl,
+	wire.Bind(new(service.PdfKakService), new(*service.PdfKakServiceImpl)),
+	controller.NewPdfKakControllerImpl,
+	wire.Bind(new(controller.PdfKakController), new(*controller.PdfKakControllerImpl)),
+)
+
 var periodeSet = wire.NewSet(
 	repository.NewPeriodeRepositoryImpl,
 	wire.Bind(new(repository.PeriodeRepository), new(*repository.PeriodeRepositoryImpl)),
@@ -767,6 +774,7 @@ func InitializeServer() *http.Server {
 		crosscuttingOpdSet,
 		manualIKSet,
 		reviewSet,
+		pdfkakSet,
 		periodeSet,
 		tujuanPemdaSet,
 		sasaranPemdaSet,

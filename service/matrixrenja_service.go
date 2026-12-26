@@ -7,7 +7,7 @@ import (
 )
 
 type MatrixRenjaService interface {
-	GetRenja(ctx context.Context, kodeOpd, tahun, jenisPagu string) ([]renja.RanwalMatrixResponse, error)
+	GetRenja(ctx context.Context, kodeOpd, tahun, jenisPagu string) (renja.RanwalMatrixResponse, error)
 	GetRenjaRankhir(ctx context.Context, kodeOpd string, tahun string) ([]renja.RankhirMatrixResponse, error)
 	GetRenjaPenetapan(ctx context.Context, kodeOpd, tahun, jenisPagu string) ([]renja.PenetapanMatrixResponse, error)
 	UpsertBatchIndikatorRenja(ctx context.Context, requests []programkegiatan.IndikatorRenjaCreateRequest) ([]programkegiatan.IndikatorUpsertResponse, error)

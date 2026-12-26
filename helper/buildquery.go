@@ -2,6 +2,7 @@ package helper
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 )
 
@@ -75,4 +76,35 @@ func BuildInQueryWithArgs(baseQuery string, ids []int, extraArgs ...any) (string
 	args = append(args, extraArgs...)
 
 	return query, args
+}
+
+func BuildInQueryWithManyArgs(baseQuery string, params ...any) (string, []any) {
+	args := make([]any, 0)
+	placeholder := "(?)"
+
+	for _, param := range params {
+		v := reflect.ValueOf(param)
+
+		if v.IsValid() && (v.Kind() == reflect.Slice || v.Kind() == reflect.Array) {
+			placeholders := make([]string, v.Len())
+
+			for i := 0; i < v.Len(); i++ {
+				placeholders[i] = "?"
+				args = append(args, v.Index(i).Interface())
+			}
+
+			baseQuery = strings.Replace(
+				baseQuery,
+				placeholder,
+				"("+strings.Join(placeholders, ",")+")",
+				1,
+			)
+
+			continue
+		}
+
+		args = append(args, param)
+	}
+
+	return baseQuery, args
 }
