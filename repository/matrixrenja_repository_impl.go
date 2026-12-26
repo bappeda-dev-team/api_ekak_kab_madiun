@@ -1796,3 +1796,56 @@ func (r *MatrixRenjaRepositoryImpl) GetPaguByJenisAndKodeOpdTahunKodeSubkegiatan
 
 	return results, nil
 }
+
+func (repo *MatrixRenjaRepositoryImpl) GetPaguRankhirByKodeOpdTahunKodeSubkegiatans(
+	ctx context.Context,
+	tx *sql.Tx,
+	kodeOpd, tahun string,
+	kodeSubkegiatans []string,
+) (map[string]int64, error) {
+	const op = "matrixrenja_repository.GetPaguRankhirByKodeOpdTahunKodeSubkegiatans"
+
+	if len(kodeSubkegiatans) == 0 {
+		return map[string]int64{}, nil
+	}
+
+	baseQuery := `
+        SELECT
+            sub.kode_subkegiatan,
+            COALESCE(SUM(rb.anggaran), 0) AS pagu_rankhir
+        FROM tb_subkegiatan_terpilih sub
+        JOIN tb_rencana_kinerja rk ON sub.rekin_id = rk.id
+        LEFT JOIN tb_rencana_aksi ra ON ra.rencana_kinerja_id = rk.id
+        LEFT JOIN tb_rincian_belanja rb ON rb.renaksi_id = ra.id
+        WHERE rk.kode_opd = ?
+          AND rk.tahun = ?
+          AND sub.kode_subkegiatan IN (?)
+        GROUP BY sub.kode_subkegiatan, rk.pegawai_id, rk.tahun
+	`
+	query, args := helper.BuildInQueryWithManyArgs(baseQuery, kodeOpd, tahun, kodeSubkegiatans)
+
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: query failed: %w", op, err)
+	}
+	defer rows.Close()
+
+	results := make(map[string]int64)
+	for rows.Next() {
+		var pagu int64
+		var kodeSubkegiatan string
+		err := rows.Scan(
+			&kodeSubkegiatan,
+			&pagu,
+		)
+		if err != nil {
+			return map[string]int64{}, err
+		}
+		results[kodeSubkegiatan] = pagu
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: rows iteration failed: %w", op, err)
+	}
+
+	return results, nil
+}

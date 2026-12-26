@@ -150,21 +150,29 @@ func (service *MatrixRenjaServiceImpl) GetRenja(ctx context.Context, kodeOpd, ta
 		indikatorRenjas, targetIndikators,
 	)
 	// get pagu
-	jenisPaguX := "renstra"
-	paguRenjas, err := service.MatrixRenjaRepository.GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans(ctx, tx, kodeOpd, tahun, jenisPaguX, kodeSubkegiatans)
+	//jenisPaguX := "renstra"
+	paguRenjas, err := service.getPaguWithJenis(ctx, tx, kodeOpd, tahun, jenisPagu, kodeSubkegiatans)
 	if err != nil {
 		return renja.RanwalMatrixResponse{}, err
 	}
-	var paguTotal int64
-	for _, pagu := range paguRenjas {
-		paguTotal += pagu
+	var paguTotalRanwal, paguTotalRankhir, paguTotalPenetapan int64
+	for _, pagu := range paguRenjas.PaguRanwal {
+		paguTotalRanwal += pagu
+	}
+	for _, pagu := range paguRenjas.PaguRankhir {
+		paguTotalRankhir += pagu
+	}
+	for _, pagu := range paguRenjas.PaguPenetapan {
+		paguTotalPenetapan += pagu
 	}
 	// susun sebagai hierarki renja
 	hierarchyResponse := service.buildRenjaHierarchy(
 		renjas,
 		RenjaHierarchyData{
-			Indikator:  indikatorRanwal,
-			PaguRanwal: paguRenjas,
+			Indikator:     indikatorRanwal,
+			PaguRanwal:    paguRenjas.PaguRanwal,
+			PaguRankhir:   paguRenjas.PaguRankhir,
+			PaguPenetapan: paguRenjas.PaguPenetapan,
 		},
 	)
 	responses := renja.RanwalMatrixResponse{
@@ -173,7 +181,9 @@ func (service *MatrixRenjaServiceImpl) GetRenja(ctx context.Context, kodeOpd, ta
 		NipKepalaOpd:  nipKepala,
 		NamaKepalaOpd: namaKepala,
 		Tahun:         tahun,
-		PaguRanwal:    paguTotal,
+		PaguRanwal:    paguTotalRanwal,
+		PaguRankhir:   paguTotalRankhir,
+		PaguPenetapan: paguTotalPenetapan,
 		Urusan:        hierarchyResponse,
 	}
 
@@ -392,23 +402,39 @@ func (s *MatrixRenjaServiceImpl) buildRenjaHierarchy(
 		kodeSubkegiatan := r.KodeSubKegiatan
 		seenSub[r.KodeSubKegiatan] = struct{}{}
 		paguRanwal := data.PaguRanwal[kodeSubkegiatan]
+		paguRankhir := data.PaguRankhir[kodeSubkegiatan]
+		paguPenetapan := data.PaguPenetapan[kodeSubkegiatan]
 
 		kegiatan.SubKegiatan = append(
 			kegiatan.SubKegiatan,
 			renja.SubKegiatanResponse{
-				Kode:       kodeSubkegiatan,
-				Nama:       r.NamaSubKegiatan,
-				Jenis:      "subkegiatans",
-				Indikator:  data.Indikator[kodeSubkegiatan],
-				PaguRanwal: paguRanwal,
+				Kode:          kodeSubkegiatan,
+				Nama:          r.NamaSubKegiatan,
+				Jenis:         "subkegiatans",
+				Indikator:     data.Indikator[kodeSubkegiatan],
+				PaguRanwal:    paguRanwal,
+				PaguRankhir:   paguRankhir,
+				PaguPenetapan: paguPenetapan,
 			},
 		)
 
 		// AGREGASI PAGU RANWAL
 		kegiatan.PaguRanwal += paguRanwal
-		program.PaguRanwal += paguRanwal
-		bidang.PaguRanwal += paguRanwal
-		urusan.PaguRanwal += paguRanwal
+		program.PaguRanwal  += paguRanwal
+		bidang.PaguRanwal   += paguRanwal
+		urusan.PaguRanwal   += paguRanwal
+
+		// AGREGASI PAGU RANKHIR
+		kegiatan.PaguRankhir += paguRankhir
+		program.PaguRankhir  += paguRankhir
+		bidang.PaguRankhir   += paguRankhir
+		urusan.PaguRankhir   += paguRankhir
+
+		// AGREGASI PAGU PENETAPAN
+		kegiatan.PaguPenetapan += paguPenetapan
+		program.PaguPenetapan  += paguPenetapan
+		bidang.PaguPenetapan   += paguPenetapan
+		urusan.PaguPenetapan   += paguPenetapan
 
 	}
 
@@ -439,6 +465,60 @@ func (s *MatrixRenjaServiceImpl) getTargetWithJenis(
 		)
 	}
 	return targets, nil
+}
+
+func (s *MatrixRenjaServiceImpl) getPaguWithJenis(
+	ctx context.Context,
+	tx *sql.Tx,
+	kodeOpd,
+	tahun,
+	jenisPagu string,
+	kodeSubkegiatans []string,
+) (RenjaHierarchyData, error) {
+	var data RenjaHierarchyData
+	var err error
+
+	switch jenisPagu {
+	case "ranwal":
+		data.PaguRanwal, err = s.MatrixRenjaRepository.GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans(
+			ctx, tx, kodeOpd, tahun, "renstra", kodeSubkegiatans,
+		)
+		if err != nil {
+			return RenjaHierarchyData{}, err
+		}
+
+	case "rankhir":
+		data.PaguRanwal, err = s.MatrixRenjaRepository.GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans(
+			ctx, tx, kodeOpd, tahun, "renstra", kodeSubkegiatans,
+		)
+		if err != nil {
+			return RenjaHierarchyData{}, err
+		}
+		data.PaguRankhir, err = s.MatrixRenjaRepository.GetPaguRankhirByKodeOpdTahunKodeSubkegiatans(
+			ctx, tx, kodeOpd, tahun, kodeSubkegiatans)
+		if err != nil {
+			return RenjaHierarchyData{}, err
+		}
+
+	case "penetapan":
+		data.PaguRankhir, err = s.MatrixRenjaRepository.GetPaguRankhirByKodeOpdTahunKodeSubkegiatans(
+			ctx, tx, kodeOpd, tahun, kodeSubkegiatans,
+		)
+		if err != nil {
+			return RenjaHierarchyData{}, err
+		}
+		data.PaguPenetapan, err = s.MatrixRenjaRepository.GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans(
+			ctx, tx, kodeOpd, tahun, "penetapan", kodeSubkegiatans,
+		)
+		if err != nil {
+			return RenjaHierarchyData{}, err
+		}
+
+	default:
+		return RenjaHierarchyData{}, fmt.Errorf("jenis pagu tidak valid: %s", jenisPagu)
+	}
+
+	return data, nil
 }
 
 func (service *MatrixRenjaServiceImpl) GetRenjaRankhir(ctx context.Context, kodeOpd, tahun string) ([]renja.RankhirMatrixResponse, error) {

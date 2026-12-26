@@ -36,4 +36,5 @@ type MatrixRenjaRepository interface {
 	GetIndikatorRenjaByKodeOpdKodes(ctx context.Context, tx *sql.Tx, kodeOpd string, kodes []string) (map[string][]domain.Indikator, error)
 	FindTargetByJenisTargetAndKodeIndikators(ctx context.Context, tx *sql.Tx, tahuns string, jenisTargets []string, kodeIndikators []string) (map[string][]domain.Target, error)
 	GetPaguByJenisAndKodeOpdTahunKodeSubkegiatans(ctx context.Context, tx *sql.Tx, kodeOpd, tahun, jenisPagu string, kodeSubkegiatans []string) (map[string]int64, error)
+	GetPaguRankhirByKodeOpdTahunKodeSubkegiatans(ctx context.Context, tx *sql.Tx, kodeOpd, tahun string, kodeSubkegiatans []string) (map[string]int64, error)
 }
