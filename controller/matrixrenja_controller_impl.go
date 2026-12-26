@@ -6,6 +6,7 @@ import (
 	"ekak_kabupaten_madiun/model/web/programkegiatan"
 	"ekak_kabupaten_madiun/model/web/renja"
 	"ekak_kabupaten_madiun/service"
+	"fmt"
 	"net/http"
 
 	"github.com/julienschmidt/httprouter"
@@ -33,13 +34,32 @@ func NewMatrixRenjaControllerImpl(matrixRenjaService service.MatrixRenjaService)
 // @Router       /matrix_renja/ranwal/{kode_opd}/{tahun} [get]
 func (controller *MatrixRenjaControllerImpl) GetRenjaRanwal(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
 	kodeOpd := params.ByName("kode_opd")
+	if !helper.IsValidKodeOpd(kodeOpd) {
+		webResponse := web.WebResponse{
+			Code:   http.StatusBadRequest,
+			Status: http.StatusText(400),
+			Data:   fmt.Errorf("kode_opd tidak valid: %s", kodeOpd),
+		}
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
+		return
+	}
 	tahun := params.ByName("tahun")
+	if !helper.IsValidTahun(tahun) {
+		webResponse := web.WebResponse{
+			Code:   http.StatusBadRequest,
+			Status: http.StatusText(400),
+			Data:   nil,
+		}
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
+		return
+	}
+
 	jenisPagu := "ranwal"
 	matrixRenjaResponse, err := controller.MatrixRenjaService.GetRenja(request.Context(), kodeOpd, tahun, jenisPagu)
 	if err != nil {
 		webResponse := web.WebResponse{
-			Code:   400,
-			Status: "BAD_REQUEST",
+			Code:   500,
+			Status: http.StatusText(500),
 			Data:   err.Error(),
 		}
 		helper.WriteToResponseBody(writer, webResponse)
@@ -70,11 +90,20 @@ func (controller *MatrixRenjaControllerImpl) GetRenjaRanwal(writer http.Response
 // @Router       /matrix_renja/rankhir/{kode_opd}/{tahun} [get]
 func (controller *MatrixRenjaControllerImpl) GetRenjaRankhir(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
 	kodeOpd := params.ByName("kode_opd")
+	if !helper.IsValidKodeOpd(kodeOpd) {
+		webResponse := web.WebResponse{
+			Code:   http.StatusBadRequest,
+			Status: http.StatusText(400),
+			Data:   fmt.Errorf("kode_opd tidak valid: %s", kodeOpd),
+		}
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
+		return
+	}
 	tahun := params.ByName("tahun")
 	if !helper.IsValidTahun(tahun) {
 		webResponse := web.WebResponse{
 			Code:   http.StatusBadRequest,
-			Status: http.StatusText(500),
+			Status: http.StatusText(400),
 			Data:   nil,
 		}
 		helper.WriteToResponseBodyWstatus(writer, webResponse)
@@ -118,23 +147,46 @@ func (controller *MatrixRenjaControllerImpl) GetRenjaRankhir(writer http.Respons
 // @Router       /matrix_renja/penetapan/{kode_opd}/{tahun} [get]
 func (controller *MatrixRenjaControllerImpl) GetRenjaPenetapan(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
 	kodeOpd := params.ByName("kode_opd")
+	if !helper.IsValidKodeOpd(kodeOpd) {
+		webResponse := web.WebResponse{
+			Code:   http.StatusBadRequest,
+			Status: http.StatusText(400),
+			Data:   fmt.Errorf("kode_opd tidak valid: %s", kodeOpd),
+		}
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
+		return
+	}
 	tahun := params.ByName("tahun")
+	if !helper.IsValidTahun(tahun) {
+		webResponse := web.WebResponse{
+			Code:   http.StatusBadRequest,
+			Status: http.StatusText(400),
+			Data:   nil,
+		}
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
+		return
+	}
+
 	jenisPagu := "penetapan"
-	matrixRenjaResponses, err := controller.MatrixRenjaService.GetRenjaPenetapan(request.Context(), kodeOpd, tahun, jenisPagu)
+	matrixRenjaResponse, err := controller.MatrixRenjaService.GetRenja(request.Context(), kodeOpd, tahun, jenisPagu)
 	if err != nil {
 		webResponse := web.WebResponse{
-			Code:   400,
-			Status: "BAD_REQUEST",
+			Code:   http.StatusBadRequest,
+			Status: http.StatusText(500),
 			Data:   err.Error(),
 		}
-		helper.WriteToResponseBody(writer, webResponse)
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
 		return
+	}
+
+	dataResponse := []renja.RanwalMatrixResponse{
+		matrixRenjaResponse,
 	}
 
 	webResponse := web.WebResponse{
 		Code:   200,
 		Status: "Succes Get Matrix Renja Penetapan",
-		Data:   matrixRenjaResponses,
+		Data:   dataResponse,
 	}
 	helper.WriteToResponseBody(writer, webResponse)
 }

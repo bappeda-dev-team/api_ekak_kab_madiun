@@ -32,3 +32,10 @@ func IsValidTahun(tahun string) bool {
 	_, err := strconv.Atoi(tahun)
 	return err == nil
 }
+
+func IsValidKodeOpd(kodeOpd string) bool {
+	if len(kodeOpd) != 22 {
+		return false
+	}
+	return true
+}

@@ -420,21 +420,21 @@ func (s *MatrixRenjaServiceImpl) buildRenjaHierarchy(
 
 		// AGREGASI PAGU RANWAL
 		kegiatan.PaguRanwal += paguRanwal
-		program.PaguRanwal  += paguRanwal
-		bidang.PaguRanwal   += paguRanwal
-		urusan.PaguRanwal   += paguRanwal
+		program.PaguRanwal += paguRanwal
+		bidang.PaguRanwal += paguRanwal
+		urusan.PaguRanwal += paguRanwal
 
 		// AGREGASI PAGU RANKHIR
 		kegiatan.PaguRankhir += paguRankhir
-		program.PaguRankhir  += paguRankhir
-		bidang.PaguRankhir   += paguRankhir
-		urusan.PaguRankhir   += paguRankhir
+		program.PaguRankhir += paguRankhir
+		bidang.PaguRankhir += paguRankhir
+		urusan.PaguRankhir += paguRankhir
 
 		// AGREGASI PAGU PENETAPAN
 		kegiatan.PaguPenetapan += paguPenetapan
-		program.PaguPenetapan  += paguPenetapan
-		bidang.PaguPenetapan   += paguPenetapan
-		urusan.PaguPenetapan   += paguPenetapan
+		program.PaguPenetapan += paguPenetapan
+		bidang.PaguPenetapan += paguPenetapan
+		urusan.PaguPenetapan += paguPenetapan
 
 	}
 
