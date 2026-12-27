@@ -134,6 +134,81 @@ const docTemplate = `{
                 }
             }
         },
+        "/ikd": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengambil hierarki lengkap per OPD: tujuan OPD beserta target periode, sasaran OPD (terhubung lewat id_tujuan_opd), serta program dari cascading pohon kinerja level 4 (via pokin_id pada sasaran) dengan target renstra dari matrix renstra V3. Semua query bersifat opsional; isi sesuai kebutuhan filter.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "IKD"
+                ],
+                "summary": "Hierarki IKD (tujuan, sasaran, program)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Kode OPD (opsional)",
+                        "name": "kode_opd",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "\"2024\"",
+                        "description": "Tahun awal periode (opsional)",
+                        "name": "tahun_awal",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "\"2028\"",
+                        "description": "Tahun akhir periode (opsional)",
+                        "name": "tahun_akhir",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "\"Renstra\"",
+                        "description": "Jenis periode, mis. Renstra (opsional)",
+                        "name": "jenis_periode",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/web.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/ikd.IKDFindAllResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/web.WebResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/ikm": {
             "get": {
                 "description": "Get all indikator IKM berdasarkan tahun awal dan akhir",
@@ -9496,6 +9571,103 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "tahun": {
+                    "type": "string"
+                }
+            }
+        },
+        "ikd.IKDFindAllResponse": {
+            "type": "object",
+            "properties": {
+                "kode_opd": {
+                    "type": "string"
+                },
+                "nama_opd": {
+                    "type": "string"
+                },
+                "tujuan_opd": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ikd.TujuanOpdIKDResp"
+                    }
+                }
+            }
+        },
+        "ikd.ProgramIKDResp": {
+            "type": "object",
+            "properties": {
+                "kode": {
+                    "type": "string"
+                },
+                "kode_opd": {
+                    "type": "string"
+                },
+                "nama_program": {
+                    "type": "string"
+                },
+                "target": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ikd.TargetIKDResp"
+                    }
+                }
+            }
+        },
+        "ikd.SasaranOpdIKDResp": {
+            "type": "object",
+            "properties": {
+                "id_sasaran_opd": {
+                    "type": "integer"
+                },
+                "program": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ikd.ProgramIKDResp"
+                    }
+                },
+                "sasaran_opd": {
+                    "type": "string"
+                },
+                "target_sasaran": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ikd.TargetIKDResp"
+                    }
+                }
+            }
+        },
+        "ikd.TargetIKDResp": {
+            "type": "object",
+            "properties": {
+                "satuan": {
+                    "type": "string"
+                },
+                "tahun": {
+                    "type": "string"
+                },
+                "target": {
+                    "type": "string"
+                }
+            }
+        },
+        "ikd.TujuanOpdIKDResp": {
+            "type": "object",
+            "properties": {
+                "id_tujuan_opd": {
+                    "type": "integer"
+                },
+                "sasaran_opd": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ikd.SasaranOpdIKDResp"
+                    }
+                },
+                "target_tujuan_opd": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ikd.TargetIKDResp"
+                    }
+                },
+                "tujuan_opd": {
                     "type": "string"
                 }
             }

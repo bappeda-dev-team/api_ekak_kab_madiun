@@ -672,8 +672,13 @@ func (repository *TujuanOpdRepositoryImpl) FindAllByPeriod(
 		jenisClause = "AND im.jenis = ?"
 		finalArgs = append(finalArgs, jenisIndikator) // 1: im.jenis = ?
 	}
-	finalArgs = append(finalArgs, tahunAwal, tahunAkhir)                        // 2,3: BETWEEN target
-	finalArgs = append(finalArgs, kodeOpd, tahunAwal, tahunAkhir, jenisPeriode) // 4,5,6,7: WHERE tujuan
+	finalArgs = append(finalArgs, tahunAwal, tahunAkhir) // BETWEEN target (JOIN tg)
+	finalArgs = append(finalArgs, tahunAwal, tahunAkhir, jenisPeriode)
+	kodeOpdClause := ""
+	if kodeOpd != "" {
+		kodeOpdClause = "AND t.kode_opd = ?"
+		finalArgs = append(finalArgs, kodeOpd) // setelah WHERE periode, sesuai urutan placeholder SQL
+	}
 	query := fmt.Sprintf(`
         SELECT
             t.id,
@@ -700,12 +705,12 @@ func (repository *TujuanOpdRepositoryImpl) FindAllByPeriod(
         LEFT JOIN tb_target tg
             ON im.kode_indikator = tg.indikator_id
             AND CAST(tg.tahun AS SIGNED) BETWEEN CAST(? AS SIGNED) AND CAST(? AS SIGNED)
-        WHERE t.kode_opd      = ?
-          AND t.tahun_awal    = ?
+        WHERE t.tahun_awal    = ?
           AND t.tahun_akhir   = ?
           AND t.jenis_periode = ?
-        ORDER BY t.id, im.id, tg.tahun
-    `, jenisClause)
+          %s
+        ORDER BY t.kode_opd, t.id, im.id, tg.tahun
+    `, jenisClause, kodeOpdClause)
 	rows, err := tx.QueryContext(ctx, query, finalArgs...)
 	if err != nil {
 		return nil, err

@@ -11,6 +11,69 @@ definitions:
       tahun:
         type: string
     type: object
+  ikd.IKDFindAllResponse:
+    properties:
+      kode_opd:
+        type: string
+      nama_opd:
+        type: string
+      tujuan_opd:
+        items:
+          $ref: '#/definitions/ikd.TujuanOpdIKDResp'
+        type: array
+    type: object
+  ikd.ProgramIKDResp:
+    properties:
+      kode:
+        type: string
+      kode_opd:
+        type: string
+      nama_program:
+        type: string
+      target:
+        items:
+          $ref: '#/definitions/ikd.TargetIKDResp'
+        type: array
+    type: object
+  ikd.SasaranOpdIKDResp:
+    properties:
+      id_sasaran_opd:
+        type: integer
+      program:
+        items:
+          $ref: '#/definitions/ikd.ProgramIKDResp'
+        type: array
+      sasaran_opd:
+        type: string
+      target_sasaran:
+        items:
+          $ref: '#/definitions/ikd.TargetIKDResp'
+        type: array
+    type: object
+  ikd.TargetIKDResp:
+    properties:
+      satuan:
+        type: string
+      tahun:
+        type: string
+      target:
+        type: string
+    type: object
+  ikd.TujuanOpdIKDResp:
+    properties:
+      id_tujuan_opd:
+        type: integer
+      sasaran_opd:
+        items:
+          $ref: '#/definitions/ikd.SasaranOpdIKDResp'
+        type: array
+      target_tujuan_opd:
+        items:
+          $ref: '#/definitions/ikd.TargetIKDResp'
+        type: array
+      tujuan_opd:
+        type: string
+    type: object
   ikk.IkkFullResponse:
     properties:
       created_at:
@@ -3807,6 +3870,55 @@ paths:
       tags:
       - Rencana Kinerja
       - IntegrasiKabMadiun
+  /ikd:
+    get:
+      consumes:
+      - application/json
+      description: 'Mengambil hierarki lengkap per OPD: tujuan OPD beserta target
+        periode, sasaran OPD (terhubung lewat id_tujuan_opd), serta program dari cascading
+        pohon kinerja level 4 (via pokin_id pada sasaran) dengan target renstra dari
+        matrix renstra V3. Semua query bersifat opsional; isi sesuai kebutuhan filter.'
+      parameters:
+      - description: Kode OPD (opsional)
+        in: query
+        name: kode_opd
+        type: string
+      - description: Tahun awal periode (opsional)
+        example: '"2024"'
+        in: query
+        name: tahun_awal
+        type: string
+      - description: Tahun akhir periode (opsional)
+        example: '"2028"'
+        in: query
+        name: tahun_akhir
+        type: string
+      - description: Jenis periode, mis. Renstra (opsional)
+        example: '"Renstra"'
+        in: query
+        name: jenis_periode
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/web.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/ikd.IKDFindAllResponse'
+              type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/web.WebResponse'
+      security:
+      - BearerAuth: []
+      summary: Hierarki IKD (tujuan, sasaran, program)
+      tags:
+      - IKD
   /ikm:
     get:
       consumes:

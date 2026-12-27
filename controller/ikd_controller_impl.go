@@ -7,6 +7,7 @@ import (
 	"ekak_kabupaten_madiun/service"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/julienschmidt/httprouter"
 )
@@ -179,6 +180,56 @@ func (controller *IkdControllerImpl) UnlockProgramOpdTerpilih(writer http.Respon
 		Code:   200,
 		Status: "Success Unlock Program Opd Terpilih",
 		Data:   nil,
+	}
+	helper.WriteToResponseBody(writer, webResponse)
+}
+
+// IKDFindAll godoc
+// @Summary      Hierarki IKD (tujuan, sasaran, program)
+// @Description  Mengambil hierarki lengkap per OPD: tujuan OPD beserta target periode, sasaran OPD (terhubung lewat id_tujuan_opd), serta program dari cascading pohon kinerja level 4 (via pokin_id pada sasaran) dengan target renstra dari matrix renstra V3. Semua query bersifat opsional; isi sesuai kebutuhan filter.
+// @Tags         IKD
+// @Accept       json
+// @Produce      json
+// @Param        kode_opd       query  string  false  "Kode OPD (opsional)"
+// @Param        tahun_awal     query  string  false  "Tahun awal periode (opsional)"   example("2024")
+// @Param        tahun_akhir    query  string  false  "Tahun akhir periode (opsional)" example("2028")
+// @Param        jenis_periode  query  string  false  "Jenis periode, mis. Renstra (opsional)" example("Renstra")
+// @Success      200  {object}  web.WebResponse{data=ikd.IKDFindAllResponse}
+// @Failure      500  {object}  web.WebResponse
+// @Security     BearerAuth
+// @Router       /ikd [get]
+func (controller *IkdControllerImpl) IKDFindAll(
+	writer http.ResponseWriter,
+	request *http.Request,
+	params httprouter.Params,
+) {
+	q := request.URL.Query()
+	kodeOpd := strings.TrimSpace(q.Get("kode_opd"))
+	tahunAwal := strings.TrimSpace(q.Get("tahun_awal"))
+	tahunAkhir := strings.TrimSpace(q.Get("tahun_akhir"))
+	jenisPeriode := strings.TrimSpace(q.Get("jenis_periode"))
+
+	response, err := controller.IkdService.IKDFindAll(
+		request.Context(),
+		kodeOpd,
+		tahunAwal,
+		tahunAkhir,
+		jenisPeriode,
+	)
+	if err != nil {
+		webResponse := web.WebResponse{
+			Code:   http.StatusInternalServerError,
+			Status: "Internal Server Error",
+			Data:   err.Error(),
+		}
+		helper.WriteToResponseBody(writer, webResponse)
+		return
+	}
+
+	webResponse := web.WebResponse{
+		Code:   http.StatusOK,
+		Status: "OK",
+		Data:   response,
 	}
 	helper.WriteToResponseBody(writer, webResponse)
 }

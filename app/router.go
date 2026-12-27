@@ -649,6 +649,7 @@ func NewRouter(
 	router.DELETE("/ikd/select_program_opd/delete/:id", ikdController.Delete)
 	router.PUT("/ikd/select_program_opd/lock/:id", ikdController.LockProgramOpdTerpilih)
 	router.PUT("/ikd/select_program_opd/unlock/:id", ikdController.UnlockProgramOpdTerpilih)
+	router.GET("/ikd", ikdController.IKDFindAll)
 
 	//matrix renja
 	router.GET("/matrix_renja/ranwal/:kode_opd/:tahun", matrixRenjaController.GetRenjaRanwal)
