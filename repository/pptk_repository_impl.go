@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"ekak_kabupaten_madiun/helper"
 	"ekak_kabupaten_madiun/model/domain"
 	"errors"
 	"fmt"
@@ -596,4 +597,88 @@ func (repository *PptkRepositoryImpl) FindPptkAktif(
 	}
 
 	return result, nil
+}
+
+func (repository *PptkRepositoryImpl) KandidatAtasanPptkByPokin(
+	ctx context.Context,
+	tx *sql.Tx,
+	pokinId int,
+) ([]domain.KandidatAtasanPptk, error) {
+	// find parent pokin
+	var idPokinAtasan int
+	err := tx.QueryRowContext(ctx, `
+		SELECT po.parent
+		FROM tb_pohon_kinerja po
+		WHERE po.id = ?
+           `, pokinId).Scan(&idPokinAtasan)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+
+		return nil, fmt.Errorf("gagal mengambil atasan kandidat, pokin %d: %w", pokinId, err)
+	}
+
+	var nipAtasan []string
+
+	rowAtasans, err := tx.QueryContext(ctx, `
+		SELECT pp.pegawai_id
+		FROM tb_pelaksana_pokin pp
+		JOIN tb_rencana_kinerja rk ON rk.id_pohon = pp.pohon_kinerja_id
+		WHERE pp.pohon_kinerja_id = ?
+	`, idPokinAtasan)
+
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+
+		return nil, fmt.Errorf("gagal mengambil atasan kandidat: %w", err)
+	}
+	for rowAtasans.Next() {
+		var idPegawai string
+		err := rowAtasans.Scan(&idPegawai)
+		if err != nil {
+			return nil, err
+		}
+		nipAtasan = append(nipAtasan, idPegawai)
+	}
+
+	queryAtasan := `
+	SELECT
+		p.nip,
+		p.nama,
+		r.role
+	FROM tb_pegawai p
+	JOIN tb_users u ON u.nip = p.nip
+	JOIN tb_user_role ur ON ur.user_id = u.id
+	JOIN tb_role r ON r.id = ur.role_id
+	WHERE p.id IN (?)
+        `
+	query, args := helper.BuildInQueryWithManyArgs(queryAtasan, nipAtasan)
+
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+
+		return nil, fmt.Errorf("gagal mengambil data atasan %v: %w", nipAtasan, err)
+	}
+	var results []domain.KandidatAtasanPptk
+	for rows.Next() {
+		var result domain.KandidatAtasanPptk
+		err := rows.Scan(
+			&result.Nip,
+			&result.Nama,
+			&result.Level,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		results = append(results, result)
+	}
+
+	return results, nil
 }
