@@ -6,6 +6,7 @@ import (
 	"ekak_kabupaten_madiun/model/web/user"
 	"ekak_kabupaten_madiun/policy"
 	"ekak_kabupaten_madiun/service"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -171,4 +172,35 @@ func (controller *RoleControllerImpl) FindAll(writer http.ResponseWriter, reques
 		Data:   roleResponses,
 	}
 	helper.WriteToResponseBody(writer, webResponse)
+}
+
+func (controller *RoleControllerImpl) LaporanRoleByOpd(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
+	kodeOpd := request.URL.Query().Get("kode_opd")
+	if !helper.IsValidKodeOpd(kodeOpd) {
+		webResponse := web.WebResponse{
+			Code:   http.StatusBadRequest,
+			Status: http.StatusText(400),
+			Data:   fmt.Errorf("kode_opd tidak valid: %s", kodeOpd),
+		}
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
+		return
+	}
+
+	roleResponses, err := controller.RoleService.LaporanRole(request.Context(), kodeOpd)
+	if err != nil {
+		webResponse := web.WebResponse{
+			Code:   http.StatusInternalServerError,
+			Status: http.StatusText(500),
+			Data:   err.Error(),
+		}
+		helper.WriteToResponseBodyWstatus(writer, webResponse)
+		return
+	}
+
+	webResponse := web.WebResponse{
+		Code:   200,
+		Status: http.StatusText(200),
+		Data:   roleResponses,
+	}
+	helper.WriteToResponseBodyWstatus(writer, webResponse)
 }

@@ -359,6 +359,7 @@ func NewRouter(
 	router.GET("/role/detail/:id", roleController.FindById)
 	router.DELETE("/role/delete/:id", roleController.Delete)
 	router.GET("/role/findall", roleController.FindAll)
+	router.GET("/role/laporan_by_opd", roleController.LaporanRoleByOpd)
 
 	//user
 	router.POST("/user/create", userController.Create)

@@ -8,6 +8,7 @@ import (
 	"ekak_kabupaten_madiun/model/web/user"
 	"ekak_kabupaten_madiun/policy"
 	"ekak_kabupaten_madiun/repository"
+	"sort"
 )
 
 type RoleServiceImpl struct {
@@ -130,5 +131,51 @@ func (service *RoleServiceImpl) FindAll(ctx context.Context, mode string) ([]use
 			Role: role.Role,
 		})
 	}
+	return roleResponses, nil
+}
+
+func (service *RoleServiceImpl) LaporanRole(ctx context.Context, kodeOpd string) (user.LaporanUserRoleResponse, error) {
+	tx, err := service.DB.Begin()
+	if err != nil {
+		return user.LaporanUserRoleResponse{}, err
+	}
+	defer helper.CommitOrRollback(tx)
+
+	roles, err := service.RoleRepository.JumlahPenggunaByKodeOpd(ctx, tx, kodeOpd)
+	if err != nil {
+		return user.LaporanUserRoleResponse{}, err
+	}
+
+	var jumlahPengguna []user.JumlahPenggunaResponse
+	var totalJumlahPengguna int
+
+	for _, role := range roles {
+		// var allowed bool
+
+		allowed := policy.IsPegawaiRole(role.Role)
+
+		if !allowed {
+			continue
+		}
+
+		jumlahPengguna = append(jumlahPengguna, user.JumlahPenggunaResponse{
+			IdRole:         role.Id,
+			Role:           role.Role,
+			JumlahPengguna: role.JumlahPengguna,
+		})
+		totalJumlahPengguna += role.JumlahPengguna
+	}
+
+	sort.Slice(jumlahPengguna, func(i, j int) bool {
+		return jumlahPengguna[i].Role < jumlahPengguna[j].Role
+
+	})
+
+	roleResponses := user.LaporanUserRoleResponse{
+		KodeOpd:   kodeOpd,
+		TotalUser: totalJumlahPengguna,
+		Roles:     jumlahPengguna,
+	}
+
 	return roleResponses, nil
 }

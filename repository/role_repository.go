@@ -12,4 +12,5 @@ type RoleRepository interface {
 	Delete(ctx context.Context, tx *sql.Tx, id int) error
 	FindAll(ctx context.Context, tx *sql.Tx) ([]domain.Roles, error)
 	FindById(ctx context.Context, tx *sql.Tx, id int) (domain.Roles, error)
+	JumlahPenggunaByKodeOpd(ctx context.Context, tx *sql.Tx, kodeOpd string) ([]domain.Roles, error)
 }
