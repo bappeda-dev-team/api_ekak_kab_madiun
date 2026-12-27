@@ -17,4 +17,5 @@ type PptkRepository interface {
 	KandidatPptkPegawai(ctx context.Context, tx *sql.Tx, pegawaiId string, tahun string) ([]domain.KandidatPptk, error)
 	KandidatAtasanPptk(ctx context.Context, tx *sql.Tx, kodeOpd string, nipBawahan string) (*domain.KandidatAtasanPptk, error)
 	FindPptkAktif(ctx context.Context, tx *sql.Tx, kodeSubkegiatan string, kodeOpd string, tahun int) (domain.Pptk, error)
+	KandidatAtasanPptkByPokin(ctx context.Context, tx *sql.Tx, pokinId int) ([]domain.KandidatAtasanPptk, error)
 }

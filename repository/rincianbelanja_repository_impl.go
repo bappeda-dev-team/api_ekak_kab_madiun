@@ -394,6 +394,7 @@ func (repository *RincianBelanjaRepositoryImpl) LaporanRincianBelanjaOpd(ctx con
 	WITH rencana_kinerja_opd AS (
 	   SELECT DISTINCT
 		   rk.id as rekin_id,
+		   rk.id_pohon,
 		   rk.pegawai_id,
 		   p.nama as nama_pegawai,
 		  
@@ -432,6 +433,7 @@ func (repository *RincianBelanjaRepositoryImpl) LaporanRincianBelanjaOpd(ctx con
 	   rkp.kode_subkegiatan,
 	   rkp.nama_subkegiatan,
 	   rkp.rekin_id,
+	   rkp.id_pohon,
 	   rkp.nama_rencana_kinerja,
 	   ra.id as renaksi_id,
 	   ra.nama_rencana_aksi,
@@ -456,17 +458,18 @@ func (repository *RincianBelanjaRepositoryImpl) LaporanRincianBelanjaOpd(ctx con
 	var result []domain.RincianBelanjaAsn
 	var currentSubkegiatan *domain.RincianBelanjaAsn
 	var currentRencanaKinerja *domain.RencanaKinerjaAsn
-	
+
 	// ✅ TAMBAHKAN MAP UNTUK TRACKING RENAKSI YANG SUDAH DITAMBAHKAN
 	renaksiTracker := make(map[string]map[string]bool) // map[rekin_id]map[renaksi_id]bool
 
 	for rows.Next() {
 		var (
 			pegawaiId, namaPegawai, level, kodeSubkegiatan, namaSubkegiatan string
-			rekinId, namaRencanaKinerja                              string
-			renaksiId, namaRenaksi                                   sql.NullString
-			urutan                                                   sql.NullInt64
-			anggaran                                                 int64
+			rekinId, namaRencanaKinerja                                     string
+			renaksiId, namaRenaksi                                          sql.NullString
+			urutan                                                          sql.NullInt64
+			anggaran                                                        int64
+			pokinId                                                         sql.NullInt64
 		)
 
 		err := rows.Scan(
@@ -476,6 +479,7 @@ func (repository *RincianBelanjaRepositoryImpl) LaporanRincianBelanjaOpd(ctx con
 			&kodeSubkegiatan,
 			&namaSubkegiatan,
 			&rekinId,
+			&pokinId,
 			&namaRencanaKinerja,
 			&renaksiId,
 			&namaRenaksi,
@@ -506,6 +510,7 @@ func (repository *RincianBelanjaRepositoryImpl) LaporanRincianBelanjaOpd(ctx con
 		// Jika rencana kinerja baru dalam subkegiatan yang sama
 		if currentRencanaKinerja == nil || currentRencanaKinerja.RencanaKinerjaId != rekinId {
 			currentRencanaKinerja = &domain.RencanaKinerjaAsn{
+				IdPohon:          int(pokinId.Int64),
 				RencanaKinerjaId: rekinId,
 				RencanaKinerja:   namaRencanaKinerja,
 				PegawaiId:        pegawaiId,
@@ -542,7 +547,6 @@ func (repository *RincianBelanjaRepositoryImpl) LaporanRincianBelanjaOpd(ctx con
 			}
 		}
 
-		
 	}
 
 	// Tambahkan subkegiatan terakhir jika ada
@@ -552,6 +556,7 @@ func (repository *RincianBelanjaRepositoryImpl) LaporanRincianBelanjaOpd(ctx con
 
 	return result, nil
 }
+
 func (repository *RincianBelanjaRepositoryImpl) LaporanRincianBelanjaPegawai(ctx context.Context, tx *sql.Tx, pegawaiId string, tahun string) ([]domain.RincianBelanjaAsn, error) {
 	opdQuery := `
     SELECT DISTINCT kode_opd 
@@ -650,10 +655,10 @@ func (repository *RincianBelanjaRepositoryImpl) LaporanRincianBelanjaPegawai(ctx
 	for rows.Next() {
 		var (
 			pegawaiId, namaPegawai, level, kodeOpd, kodeSubkegiatan, namaSubkegiatan string
-			rekinId, namaRencanaKinerja                                       string
-			renaksiId, namaRenaksi                                            sql.NullString
-			urutan                                                            sql.NullInt64
-			anggaran                                                          int64
+			rekinId, namaRencanaKinerja                                              string
+			renaksiId, namaRenaksi                                                   sql.NullString
+			urutan                                                                   sql.NullInt64
+			anggaran                                                                 int64
 		)
 
 		err := rows.Scan(

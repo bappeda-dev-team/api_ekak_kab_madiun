@@ -268,24 +268,16 @@ func (service *RincianBelanjaServiceImpl) LaporanRincianBelanjaOpd(ctx context.C
 	if err != nil {
 		return nil, err
 	}
-	// find kandidat pptk
-	// kandidatPptkList, err := service.pptkRepository.KandidatPptkOpd(
-	// 	ctx,
-	// 	tx,
-	// 	kodeOpd,
-	// 	tahun,
-	// )
-	// if err != nil {
-	// 	return nil, err
-	// }
 
 	kandidatPptkMap := make(map[string]rincianbelanja.KandidatPptkResponse)
 
-	for _, kandidat := range rincianBelanjaList {
-		kandidatPptkMap[kandidat.PegawaiId] = rincianbelanja.KandidatPptkResponse{
-			Nip:   kandidat.PegawaiId,
-			Nama:  kandidat.NamaPegawai,
-			Level: kandidat.Level,
+	for _, rincBel := range rincianBelanjaList {
+		for _, kandidat := range rincBel.RencanaKinerja {
+			kandidatPptkMap[kandidat.PegawaiId] = rincianbelanja.KandidatPptkResponse{
+				Nip:   kandidat.PegawaiId,
+				Nama:  kandidat.NamaPegawai,
+				Level: kandidat.Level,
+			}
 		}
 	}
 
@@ -376,6 +368,7 @@ func (service *RincianBelanjaServiceImpl) LaporanRincianBelanjaOpd(ctx context.C
 			// -----------------------------------------------------
 			kandidatPptkResponses := make([]rincianbelanja.KandidatPptkResponse, 0)
 			kandidatTracker := make(map[string]bool)
+			processedPohonTracker := make(map[int]bool)
 
 			for _, rk := range rb.RencanaKinerja {
 				kandidat, exists := kandidatPptkMap[rk.PegawaiId]
@@ -384,24 +377,25 @@ func (service *RincianBelanjaServiceImpl) LaporanRincianBelanjaOpd(ctx context.C
 				}
 
 				// Jangan query kandidat yang sama berkali-kali
-				if kandidatTracker[kandidat.Nip] {
+				if !kandidatTracker[kandidat.Nip] {
+					kandidatPptkResponses = append(
+						kandidatPptkResponses,
+						kandidat,
+					)
+
+					kandidatTracker[kandidat.Nip] = true
+				}
+
+				// Hindari query pohon yang sama berulang kali
+				if processedPohonTracker[rk.IdPohon] {
 					continue
 				}
 
-				kandidatTracker[kandidat.Nip] = true
-
-				// Tambahkan kandidat level 3
-				kandidatPptkResponses = append(
-					kandidatPptkResponses,
-					kandidat,
-				)
-
 				// Cari atasan level 2
-				atasan, err := service.pptkRepository.KandidatAtasanPptk(
+				atasans, err := service.pptkRepository.KandidatAtasanPptkByPokin(
 					ctx,
 					tx,
-					kodeOpd,
-					kandidat.Nip,
+					rk.IdPohon,
 				)
 				if err != nil {
 					log.Printf(
@@ -411,17 +405,12 @@ func (service *RincianBelanjaServiceImpl) LaporanRincianBelanjaOpd(ctx context.C
 					)
 					continue
 				}
+				processedPohonTracker[rk.IdPohon] = true
 
-				if atasan == nil {
-					// log.Printf(
-					// 	"Atasan level_2 tidak ditemukan untuk kandidat %s",
-					// 	kandidat.Nip,
-					// )
-					continue
-				}
-
-				// Hindari atasan yang sama masuk berkali-kali
-				if !kandidatTracker[atasan.Nip] {
+				for _, atasan := range atasans {
+					if kandidatTracker[atasan.Nip] {
+						continue
+					}
 					kandidatPptkResponses = append(
 						kandidatPptkResponses,
 						rincianbelanja.KandidatPptkResponse{

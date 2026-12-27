@@ -13,6 +13,7 @@ type RincianBelanjaAsn struct {
 }
 
 type RencanaKinerjaAsn struct {
+	IdPohon          int
 	RencanaKinerjaId string
 	RencanaKinerja   string
 	PegawaiId        string
