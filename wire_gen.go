@@ -194,7 +194,7 @@ func InitializeServer() *http.Server {
 	indikatorControllerImpl := controller.NewIndikatorControllerImpl(ikmServiceImpl)
 	ikkControllerImpl := controller.NewIkkControllerImpl(ikkServiceImpl)
 	ikdRepositoryImpl := repository.NewIkdRepositoryImpl()
-	ikdServiceImpl := service.NewIkdServiceImpl(ikdRepositoryImpl, db, validate)
+	ikdServiceImpl := service.NewIkdServiceImpl(ikdRepositoryImpl, tujuanOpdRepositoryImpl, sasaranOpdRepositoryImpl, opdRepositoryImpl, cascadingOpdServiceImpl, matrixRenstraServiceImpl, db, validate)
 	ikdControllerImpl := controller.NewIkdControllerImpl(ikdServiceImpl)
 	isuGlobalRepositoryImpl := repository.NewIsuGlobalRepositoryImpl()
 	isuGlobalServiceImpl := service.NewIsuGlobalServiceImpl(isuGlobalRepositoryImpl, db, validate)

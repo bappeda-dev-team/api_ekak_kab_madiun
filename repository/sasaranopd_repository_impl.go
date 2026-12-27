@@ -1386,7 +1386,12 @@ func (r *SasaranOpdRepositoryImpl) FindSasaranByPeriod(
 	// 3. BETWEEN tg.tahun
 	args = append(args, tahunAwal, tahunAkhir)
 	// 4. WHERE pk luar
-	args = append(args, kodeOpd, tahunAwal, tahunAkhir)
+	kodeOpdClause := ""
+	if kodeOpd != "" {
+		kodeOpdClause = "AND pk.kode_opd = ?"
+		args = append(args, kodeOpd)
+	}
+	args = append(args, tahunAwal, tahunAkhir)
 	query := fmt.Sprintf(`
         SELECT
             pk.id                                           AS pokin_id,
@@ -1430,15 +1435,16 @@ func (r *SasaranOpdRepositoryImpl) FindSasaranByPeriod(
             AND CAST(tg.tahun AS SIGNED) BETWEEN CAST(? AS SIGNED) AND CAST(? AS SIGNED)
         WHERE pk.level_pohon = 4
           AND pk.parent = 0
-          AND pk.kode_opd = ?
+          %s
           AND CAST(pk.tahun AS UNSIGNED) BETWEEN CAST(? AS UNSIGNED) AND CAST(? AS UNSIGNED)
         ORDER BY
+            pk.kode_opd ASC,
             (CASE WHEN so.id IS NULL THEN 1 ELSE 0 END) ASC,
             pk.nama_pohon ASC,
             so.nama_sasaran_opd ASC,
             im.id ASC,
             tg.tahun ASC
-    `, jenisClause)
+    `, jenisClause, kodeOpdClause)
 	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
