@@ -11,4 +11,5 @@ type RoleService interface {
 	Delete(ctx context.Context, id int) error
 	FindById(ctx context.Context, id int) (user.RoleResponse, error)
 	FindAll(ctx context.Context, mode string) ([]user.RoleResponse, error)
+	LaporanRole(ctx context.Context, kodeOpd string) (user.LaporanUserRoleResponse, error)
 }

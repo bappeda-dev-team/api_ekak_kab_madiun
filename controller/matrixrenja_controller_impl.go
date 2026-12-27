@@ -58,7 +58,7 @@ func (controller *MatrixRenjaControllerImpl) GetRenjaRanwal(writer http.Response
 	matrixRenjaResponse, err := controller.MatrixRenjaService.GetRenja(request.Context(), kodeOpd, tahun, jenisPagu)
 	if err != nil {
 		webResponse := web.WebResponse{
-			Code:   500,
+			Code:   http.StatusInternalServerError,
 			Status: http.StatusText(500),
 			Data:   err.Error(),
 		}
@@ -114,7 +114,7 @@ func (controller *MatrixRenjaControllerImpl) GetRenjaRankhir(writer http.Respons
 	matrixRenjaResponse, err := controller.MatrixRenjaService.GetRenja(request.Context(), kodeOpd, tahun, jenisPagu)
 	if err != nil {
 		webResponse := web.WebResponse{
-			Code:   500,
+			Code:   http.StatusInternalServerError,
 			Status: http.StatusText(500),
 			Data:   err.Error(),
 		}
@@ -171,7 +171,7 @@ func (controller *MatrixRenjaControllerImpl) GetRenjaPenetapan(writer http.Respo
 	matrixRenjaResponse, err := controller.MatrixRenjaService.GetRenja(request.Context(), kodeOpd, tahun, jenisPagu)
 	if err != nil {
 		webResponse := web.WebResponse{
-			Code:   http.StatusBadRequest,
+			Code:   http.StatusInternalServerError,
 			Status: http.StatusText(500),
 			Data:   err.Error(),
 		}

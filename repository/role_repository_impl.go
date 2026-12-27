@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"ekak_kabupaten_madiun/model/domain"
 	"fmt"
+	"log"
 )
 
 type RoleRepositoryImpl struct {
@@ -78,4 +79,39 @@ func (repository *RoleRepositoryImpl) FindById(ctx context.Context, tx *sql.Tx, 
 		return domain.Roles{}, fmt.Errorf("error saat mengambil role berdasarkan id: %v", err)
 	}
 	return role, nil
+}
+
+func (repository *RoleRepositoryImpl) JumlahPenggunaByKodeOpd(
+	ctx context.Context, tx *sql.Tx,
+	kodeOpd string,
+) ([]domain.Roles, error) {
+	const op = "roleRepository.JumlahPenggunaByKodeOpd"
+
+	query := `
+	SELECT r.id, r.role AS nama_role, COUNT(tur.id) AS jumlah_pengguna
+	FROM tb_user_role tur
+	JOIN tb_role r ON r.id = tur.role_id
+	JOIN tb_users us ON us.id = tur.user_id
+	JOIN tb_pegawai peg ON peg.nip = us.nip
+	WHERE peg.kode_opd = ?
+	GROUP BY tur.role_id;
+	`
+	rows, err := tx.QueryContext(ctx, query, kodeOpd)
+	if err != nil {
+		log.Printf("[ERROR] %s - error getting data from database: %v", op, err)
+		return []domain.Roles{}, err
+	}
+	defer rows.Close()
+
+	var roles []domain.Roles
+	for rows.Next() {
+		var role domain.Roles
+		err := rows.Scan(&role.Id, &role.Role, &role.JumlahPengguna)
+		if err != nil {
+			log.Printf("[ERROR] %s - error scan: %v", op, err)
+			return []domain.Roles{}, err
+		}
+		roles = append(roles, role)
+	}
+	return roles, nil
 }
