@@ -77,7 +77,7 @@ func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, erro
 	kakLabelValue(pdf, "f. Resiko", "data capaian kinerja tidak tersedia tepat waktu", 5, 9)
 
 	// ---------------- HALAMAN 2 ----------------
-	pdf.AddPage()
+	// pdf.AddPage()
 	sectionTitle(pdf, "g.", "Rencana Aksi dan Anggaran")
 	drawActionTable(pdf, []actionRow{
 		{"Rapat Koordinasi Internal", [12]string{"-", "-", "-", "-", "-", "-", "-", "-", "-", "10", "-", "-"}, "10", "Rp. 3,680,000.0", "-"},
@@ -103,7 +103,7 @@ func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, erro
 	kakLabelValue(pdf, "c. Penerima Manfaat", "Perangkat Daerah di lingkungan pemerintah Kota Madiun", 5, 9)
 	kakLabelValue(pdf, "d. Data Terpilah", "29 Perangkat Daerah", 5, 9)
 	kakLabelValue(pdf, "e. Permasalahan", "Belum seluruh Perangkat Daerah melakukan Penyusunan dokumen manajemen/pengelolaan resiko. BAPPEDA merupakan perangkat daerah sebagai koordinator dalam penyusunan pengelolaan resiko.\n\nPenyebab\n\n1. Internal\n\nCara penyusunan masih belum tersosialisasi kepada seluruh ASN dan metode penyusunannya masih manual yang masih menyulitkan.\n\n2. External\n\nPermintaan atas dokumen pengelolaan resiko pada SPIP.", 5, 9)
-	pdf.AddPage()
+	// pdf.AddPage()
 	kakLabelValue(pdf, "f. Resiko", "Dokumen pengelolaan resiko harus terintegrasi dengan renstra dan renja. Oleh karena itu, dengan penggunaan aplikasi, diharapkan penyusunan dilakukan dengan cepat dan tepat. Untuk membangun aplikasi tersebut, dibutuhkan design aplikasi terlebih dahulu, sehingga pembangunan/pengembangan aplikasi sesuai harapan inisiator.", 5, 9)
 
 	// ---------------- HALAMAN 3 ----------------
@@ -129,6 +129,7 @@ func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, erro
 	rightMargin := 15.0
 	x := pageWidth - rightMargin - signatureWidth
 
+	ensurePageSpace(pdf, 65)
 	pdf.Ln(17)
 
 	pdf.SetX(x)
@@ -172,6 +173,15 @@ func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, erro
 	
 }
 
+func ensurePageSpace(pdf *fpdf.Fpdf, height float64) {
+	_, pageH := pdf.GetPageSize()
+	_, _, _, bottomMargin := pdf.GetMargins()
+
+	if pdf.GetY()+height > pageH-bottomMargin {
+		pdf.AddPage()
+	}
+}
+
 
 func kakLabelValue(
 	pdf *fpdf.Fpdf,
@@ -183,14 +193,12 @@ func kakLabelValue(
 
 	pageW, _ := pdf.GetPageSize()
 
-	// Lebar kolom
 	labelW := 47.0
 	colonW := 5.0
 	valueW := pageW - 30 - labelW - colonW
 
 	pdf.SetFont("Arial", "", fontSize)
 
-	// Hitung tinggi berdasarkan isi terpanjang
 	labelLines := pdf.SplitText(label, labelW)
 	valueLines := pdf.SplitText(value, valueW)
 
@@ -198,73 +206,95 @@ func kakLabelValue(
 	if len(valueLines) > maxLines {
 		maxLines = len(valueLines)
 	}
-
 	if maxLines < 1 {
 		maxLines = 1
 	}
 
-	rowH := float64(maxLines) * lineH
+	for i := 0; i < maxLines; i++ {
+		ensurePageSpace(pdf, lineH)
 
-	// Kolom 1: Label
-	pdf.SetXY(x, y)
-	pdf.MultiCell(
-		labelW,
-		lineH,
-		label,
-		"",
-		"L",
-		false,
-	)
+		// Posisi halaman mungkin berubah setelah AddPage.
+		y = pdf.GetY()
 
-	// Kolom 2: Titik dua
-	pdf.SetXY(x+labelW, y)
-	pdf.CellFormat(
-		colonW,
-		lineH,
-		":",
-		"",
-		0,
-		"L",
-		false,
-		0,
-		"",
-	)
+		if i < len(labelLines) {
+			pdf.SetXY(x, y)
+			pdf.CellFormat(
+				labelW, lineH, labelLines[i],
+				"", 0, "L", false, 0, "",
+			)
+		}
 
-	// Kolom 3: Isi
-	pdf.SetXY(x+labelW+colonW, y)
-	pdf.MultiCell(
-		valueW,
-		lineH,
-		value,
-		"",
-		"L",
-		false,
-	)
+		if i == 0 {
+			pdf.SetXY(x+labelW, y)
+			pdf.CellFormat(
+				colonW, lineH, ":",
+				"", 0, "L", false, 0, "",
+			)
+		}
 
-	// Pindah ke baris berikutnya
-	pdf.SetXY(x, y+rowH+1)
+		if i < len(valueLines) {
+			pdf.SetXY(x+labelW+colonW, y)
+			pdf.CellFormat(
+				valueW, lineH, valueLines[i],
+				"", 0, "L", false, 0, "",
+			)
+		}
+
+		pdf.SetXY(x, y+lineH)
+	}
+
+	pdf.SetXY(x, pdf.GetY()+1)
 }
-
 
 func labelValue(pdf *fpdf.Fpdf, label, value string, lineH float64) {
 	x := pdf.GetX()
-	y := pdf.GetY()
+
 	labelW := 47.0
-	valueX := x + labelW + 3
+	valueW := 180 - labelW - 3
+
 	pdf.SetFont("Arial", "", 9)
-	pdf.SetXY(x, y)
-	pdf.MultiCell(labelW, lineH, label, "", "L", false)
-	labelEndY := pdf.GetY()
-	pdf.SetXY(valueX, y)
-	pdf.MultiCell(180-labelW-3, lineH, ":  "+value, "", "L", false)
-	valueEndY := pdf.GetY()
-	if labelEndY > valueEndY {
-		valueEndY = labelEndY
+
+	labelLines := pdf.SplitText(label, labelW)
+	valueLines := pdf.SplitText(":  "+value, valueW)
+
+	maxLines := len(labelLines)
+	if len(valueLines) > maxLines {
+		maxLines = len(valueLines)
 	}
-	pdf.SetXY(x, valueEndY+1)
+	if maxLines < 1 {
+		maxLines = 1
+	}
+
+	for i := 0; i < maxLines; i++ {
+		ensurePageSpace(pdf, lineH)
+
+		y := pdf.GetY()
+
+		if i < len(labelLines) {
+			pdf.SetXY(x, y)
+			pdf.CellFormat(
+				labelW, lineH, labelLines[i],
+				"", 0, "L", false, 0, "",
+			)
+		}
+
+		if i < len(valueLines) {
+			pdf.SetXY(x+labelW+3, y)
+			pdf.CellFormat(
+				valueW, lineH, valueLines[i],
+				"", 0, "L", false, 0, "",
+			)
+		}
+
+		pdf.SetXY(x, y+lineH)
+	}
+
+	pdf.SetXY(x, pdf.GetY()+1)
 }
 
 func sectionTitle(pdf *fpdf.Fpdf, number, title string) {
+	ensurePageSpace(pdf, 15)
+
 	pdf.SetFont("Arial", "B", 9)
 	pdf.CellFormat(10, 6, number, "", 0, "L", false, 0, "")
 	pdf.CellFormat(0, 6, title, "", 1, "L", false, 0, "")
@@ -279,41 +309,101 @@ type actionRow struct {
 	note   string
 }
 
-func drawActionTable(pdf *fpdf.Fpdf, rows []actionRow, totalLabel, total, budget string) {
-	// Lebar total 180 mm: No 7, tahapan 43, bulan 12x7, jumlah 10, pagu 22, ket 14.
+func drawActionTable(
+	pdf *fpdf.Fpdf,
+	rows []actionRow,
+	totalLabel, total, budget string,
+) {
 	widths := []float64{7, 43}
-	for i := 0; i < 12; i++ { widths = append(widths, 7) }
+	for i := 0; i < 12; i++ {
+		widths = append(widths, 7)
+	}
 	widths = append(widths, 10, 22, 14)
+
 	pageW, _ := pdf.GetPageSize()
 	scale := pageW / 210.0
-	for i := range widths { widths[i] *= scale }
-	x0 := pdf.GetX()
-	y0 := pdf.GetY()
-	pdf.SetFont("Arial", "B", 6*scale)
-	pdf.CellFormat(widths[0], 12, "No", "1", 0, "C", false, 0, "")
-	pdf.CellFormat(widths[1], 12, "Tahapan Kerja", "1", 0, "C", false, 0, "")
-	monthW := 84.0 * scale
-	pdf.CellFormat(monthW, 5, "Target pada bulan", "1", 0, "C", false, 0, "")
-	pdf.CellFormat(widths[14], 12, "Jumlah", "1", 0, "C", false, 0, "")
-	pdf.CellFormat(widths[15], 12, "Pagu Anggaran", "1", 0, "C", false, 0, "")
-	pdf.CellFormat(widths[16], 12, "Keterangan", "1", 1, "C", false, 0, "")
-	pdf.SetXY(x0+7*scale+43*scale, y0+5*scale)
-	for i := 1; i <= 12; i++ { pdf.CellFormat(7*scale, 7*scale, itoa(i), "1", 0, "C", false, 0, "") }
-	pdf.SetXY(x0, y0+12*scale)
-	pdf.SetFont("Arial", "", 5.5*scale)
-	for i, r := range rows {
-		pdf.CellFormat(7*scale, 9*scale, itoa(i+1), "1", 0, "C", false, 0, "")
-		pdf.CellFormat(43*scale, 9*scale, r.name, "1", 0, "L", false, 0, "")
-		for _, m := range r.months { pdf.CellFormat(7*scale, 9*scale, m, "1", 0, "C", false, 0, "") }
-		pdf.CellFormat(10*scale, 9*scale, r.total, "1", 0, "C", false, 0, "")
-		pdf.CellFormat(22*scale, 9*scale, r.budget, "1", 0, "C", false, 0, "")
-		pdf.CellFormat(14*scale, 9*scale, r.note, "1", 1, "C", false, 0, "")
+
+	for i := range widths {
+		widths[i] *= scale
 	}
+
+	x0 := pdf.GetX()
+
+	headerH := 12 * scale
+	rowH := 9 * scale
+	totalH := 8 * scale
+
+	drawHeader := func() {
+		y0 := pdf.GetY()
+
+		pdf.SetFont("Arial", "B", 6*scale)
+
+		pdf.SetXY(x0, y0)
+		pdf.CellFormat(widths[0], headerH, "No", "1", 0, "C", false, 0, "")
+		pdf.CellFormat(widths[1], headerH, "Tahapan Kerja", "1", 0, "C", false, 0, "")
+
+		pdf.CellFormat(84*scale, 5*scale, "Target pada bulan", "1", 0, "C", false, 0, "")
+
+		pdf.CellFormat(widths[14], headerH, "Jumlah", "1", 0, "C", false, 0, "")
+		pdf.CellFormat(widths[15], headerH, "Pagu Anggaran", "1", 0, "C", false, 0, "")
+		pdf.CellFormat(widths[16], headerH, "Keterangan", "1", 0, "C", false, 0, "")
+
+		pdf.SetXY(x0+50*scale, y0+5*scale)
+
+		for i := 1; i <= 12; i++ {
+			pdf.CellFormat(
+				7*scale, 7*scale, itoa(i),
+				"1", 0, "C", false, 0, "",
+			)
+		}
+
+		pdf.SetXY(x0, y0+headerH)
+		pdf.SetFont("Arial", "", 5.5*scale)
+	}
+
+	// Header pertama.
+	ensurePageSpace(pdf, headerH+rowH)
+	drawHeader()
+
+	for i, r := range rows {
+		_, pageH := pdf.GetPageSize()
+		_, _, _, bottomMargin := pdf.GetMargins()
+
+		if pdf.GetY()+rowH > pageH-bottomMargin {
+			pdf.AddPage()
+			drawHeader()
+		}
+
+		pdf.CellFormat(7*scale, rowH, itoa(i+1), "1", 0, "C", false, 0, "")
+		pdf.CellFormat(43*scale, rowH, r.name, "1", 0, "L", false, 0, "")
+
+		for _, m := range r.months {
+			pdf.CellFormat(7*scale, rowH, m, "1", 0, "C", false, 0, "")
+		}
+
+		pdf.CellFormat(10*scale, rowH, r.total, "1", 0, "C", false, 0, "")
+		pdf.CellFormat(22*scale, rowH, r.budget, "1", 0, "C", false, 0, "")
+		pdf.CellFormat(14*scale, rowH, r.note, "1", 1, "C", false, 0, "")
+	}
+
+	// Baris total.
+	_, pageH := pdf.GetPageSize()
+	_, _, _, bottomMargin := pdf.GetMargins()
+
+	if pdf.GetY()+totalH > pageH-bottomMargin {
+		pdf.AddPage()
+		drawHeader()
+	}
+
 	pdf.SetFont("Arial", "B", 6*scale)
-	pdf.CellFormat((7+43+84)*scale, 8*scale, totalLabel, "1", 0, "L", false, 0, "")
-	pdf.CellFormat(10*scale, 8*scale, total, "1", 0, "C", false, 0, "")
-	pdf.CellFormat(22*scale, 8*scale, budget, "1", 0, "C", false, 0, "")
-	pdf.CellFormat(14*scale, 8*scale, "", "1", 1, "C", false, 0, "")
+	pdf.CellFormat(
+		(7+43+84)*scale, totalH, totalLabel,
+		"1", 0, "L", false, 0, "",
+	)
+	pdf.CellFormat(10*scale, totalH, total, "1", 0, "C", false, 0, "")
+	pdf.CellFormat(22*scale, totalH, budget, "1", 0, "C", false, 0, "")
+	pdf.CellFormat(14*scale, totalH, "", "1", 1, "C", false, 0, "")
+
 	pdf.SetFont("Arial", "", 9)
 }
 
@@ -323,27 +413,100 @@ type proposalRow struct {
 
 func drawProposalTable(pdf *fpdf.Fpdf, rows []proposalRow) {
 	widths := []float64{8, 24, 38, 64, 46}
+
 	pageW, _ := pdf.GetPageSize()
 	scale := pageW / 210.0
-	for i := range widths { widths[i] *= scale }
-	pdf.SetFont("Arial", "B", 6*scale)
-	headers := []string{"No", "Jenis Usulan", "Usulan", "Permasalahan / Uraian", "Keterangan"}
-	for i, h := range headers { pdf.CellFormat(widths[i], 8, h, "1", 0, "C", false, 0, "") }
-	pdf.Ln(-1)
-	pdf.SetFont("Arial", "", 6*scale)
-	for _, r := range rows {
-		values := []string{r.no, r.kind, r.proposal, r.issue, r.note}
-		// Baris memakai tinggi tetap agar kolom sejajar seperti tabel pada referensi.
-		h := 18.0 * scale
-		for i, v := range values {
-			x, y := pdf.GetXY()
-			pdf.Rect(x, y, widths[i], h, "D")
-			pdf.SetXY(x+1, y+1)
-			pdf.MultiCell(widths[i]-2*scale, 3*scale, v, "", "C", false)
-			pdf.SetXY(x+widths[i], y)
-		}
-		pdf.SetXY(pdf.GetX()-sum(widths), pdf.GetY()+h)
+
+	for i := range widths {
+		widths[i] *= scale
 	}
+
+	headers := []string{
+		"No",
+		"Jenis Usulan",
+		"Usulan",
+		"Permasalahan / Uraian",
+		"Keterangan",
+	}
+
+	headerH := 8 * scale
+	lineH := 3 * scale
+
+	x0 := pdf.GetX()
+
+	drawHeader := func() {
+		pdf.SetFont("Arial", "B", 6*scale)
+		pdf.SetXY(x0, pdf.GetY())
+
+		for i, h := range headers {
+			pdf.CellFormat(
+				widths[i], headerH, h,
+				"1", 0, "C", false, 0, "",
+			)
+		}
+
+		pdf.Ln(-1)
+		pdf.SetFont("Arial", "", 6*scale)
+	}
+
+	ensurePageSpace(pdf, headerH+18*scale)
+	drawHeader()
+
+	for _, r := range rows {
+		values := []string{
+			r.no,
+			r.kind,
+			r.proposal,
+			r.issue,
+			r.note,
+		}
+
+		maxLines := 1
+
+		for i, value := range values {
+			lines := pdf.SplitText(value, widths[i]-2*scale)
+			if len(lines) > maxLines {
+				maxLines = len(lines)
+			}
+		}
+
+		h := 18 * scale
+		contentH := float64(maxLines)*lineH + 2*scale
+
+		if contentH > h {
+			h = contentH
+		}
+
+		_, pageH := pdf.GetPageSize()
+		_, _, _, bottomMargin := pdf.GetMargins()
+
+		if pdf.GetY()+h > pageH-bottomMargin {
+			pdf.AddPage()
+			drawHeader()
+		}
+
+		y0 := pdf.GetY()
+		x := x0
+
+		for i, value := range values {
+			pdf.Rect(x, y0, widths[i], h, "D")
+
+			pdf.SetXY(x+scale, y0+scale)
+			pdf.MultiCell(
+				widths[i]-2*scale,
+				lineH,
+				value,
+				"",
+				"C",
+				false,
+			)
+
+			x += widths[i]
+		}
+
+		pdf.SetXY(x0, y0+h)
+	}
+
 	pdf.SetFont("Arial", "", 9)
 }
 
