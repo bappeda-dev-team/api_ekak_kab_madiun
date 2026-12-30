@@ -2,7 +2,7 @@ name: Docker Image CI
 
 on:
   push:
-    branches: ["mahulu"]
+    branches: ["mahulu", "dev-mahulu"]
 
 permissions:
   contents: read
