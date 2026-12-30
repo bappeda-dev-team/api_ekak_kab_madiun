@@ -231,7 +231,11 @@ func (service *PkServiceImpl) FindByKodeOpdTahun(ctx context.Context, kodeOpd st
 	itemLevel3 := make(map[string][]domain.AllItemPk)
 
 	// de duplicate kode subkegiatan ganda di rencana kinerja
-	seenSub := make(map[string]struct{})
+	type subkegiatanKey struct {
+		RekinId string
+		KodeSub string
+	}
+	seenSub := make(map[subkegiatanKey]struct{})
 	for _, rekin := range rekins {
 		level := rekin.LevelPohon
 		nip := rekin.PegawaiId
@@ -391,10 +395,14 @@ func (service *PkServiceImpl) FindByKodeOpdTahun(ctx context.Context, kodeOpd st
 		// Append item subkegiatan
 		if item, ok := rekinSubkegiatan[rekin.Id]; ok && level == 6 {
 			kodeSub := item.KodeSubkegiatan
-			if _, ok := seenSub[kodeSub]; ok {
+			key := subkegiatanKey{
+				RekinId: rekin.Id,
+				KodeSub: kodeSub,
+			}
+			if _, ok := seenSub[key]; ok {
 				continue
 			}
-			seenSub[kodeSub] = struct{}{}
+			seenSub[key] = struct{}{}
 			itemPk := pkopd.ItemPk{
 				RekinId:  rekin.Id,
 				KodeItem: kodeSub,
