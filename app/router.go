@@ -877,7 +877,7 @@ func NewRouter(
 	router.GET("/lock-renaksi-opd/lock/:kode_opd/:tahun", lockRenaksiOpdController.FindAll)
 
 	// cetak pdf laporan kak
-	router.GET("/laporan-kak/download-pdf", pdfkakController.CetakPDFKak)
+	router.GET("/laporan-kak/:rencanaKinerjaId/:pegawaiId/download-pdf", pdfkakController.CetakPDFKak)
 
 	return router
 }

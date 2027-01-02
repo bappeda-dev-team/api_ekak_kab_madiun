@@ -4,7 +4,15 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"ekak_kabupaten_madiun/model/web/dasarhukum"
+	"ekak_kabupaten_madiun/model/web/gambaranumum"
+	"ekak_kabupaten_madiun/model/web/permasalahan"
+	"ekak_kabupaten_madiun/model/web/rencanakinerja"
+	"ekak_kabupaten_madiun/model/web/subkegiatan"
 	"ekak_kabupaten_madiun/repository"
+	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/go-pdf/fpdf"
 )
@@ -15,19 +23,136 @@ type PdfKakServiceImpl struct {
 	PohonKinerjaRepository repository.PohonKinerjaRepository
 	pegawaiRepository      repository.PegawaiRepository
 	opdRepository          repository.OpdRepository
+
+	RencanaKinerjaService  RencanaKinerjaService
 }
 
-func NewPdfKakServiceImpl(reviewRepository repository.ReviewRepository, db *sql.DB, pohonkinerjaRepository repository.PohonKinerjaRepository, pegawaiRepository repository.PegawaiRepository, opdRepository repository.OpdRepository) *PdfKakServiceImpl {
+func NewPdfKakServiceImpl(reviewRepository repository.ReviewRepository, db *sql.DB, pohonkinerjaRepository repository.PohonKinerjaRepository, pegawaiRepository repository.PegawaiRepository, opdRepository repository.OpdRepository, rencanaKinerjaService RencanaKinerjaService) *PdfKakServiceImpl {
 	return &PdfKakServiceImpl{
 		ReviewRepository:       reviewRepository,
 		DB:                     db,
 		PohonKinerjaRepository: pohonkinerjaRepository,
 		pegawaiRepository:      pegawaiRepository,
 		opdRepository:          opdRepository,
+		RencanaKinerjaService: rencanaKinerjaService,
 	}
 }
 
-func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, error) {
+func getNamaSubKegiatan(data []subkegiatan.SubKegiatanResponse) string {
+    if len(data) == 0 {
+		return "-"
+	}
+
+	return data[0].NamaSubKegiatan
+}
+
+func getNamaIndikator(data []rencanakinerja.IndikatorResponse) string {
+    if len(data) == 0 {
+        return "-"
+    }
+
+    return data[0].NamaIndikator
+}
+
+func getTargetIndikator(data []rencanakinerja.IndikatorResponse) string {
+    if len(data) == 0 || len(data[0].Target) == 0 {
+        return "-"
+    }
+
+    return data[0].Target[0].TargetIndikator
+}
+
+func getSatuanIndikator(data []rencanakinerja.IndikatorResponse) string {
+    if len(data) == 0 || len(data[0].Target) == 0 {
+        return "-"
+    }
+
+    return data[0].Target[0].SatuanIndikator
+}
+
+func getDasarHukum(data []dasarhukum.DasarHukumResponse) string {
+	if len(data) == 0 {
+		return "-"
+	}
+
+	var hasil []string
+
+	for _, item := range data {
+		teks := item.PeraturanTerkait
+
+		if item.Uraian != "" {
+			teks += " - " + item.Uraian
+		}
+
+		hasil = append(hasil, teks)
+	}
+
+	return strings.Join(hasil, "\n")
+}
+
+func getGambaranUmum(data []gambaranumum.GambaranUmumResponse) string {
+	if len(data) == 0 {
+		return "-"
+	}
+
+	var hasil []string
+
+	for _, item := range data {
+		if item.GambaranUmum != "" {
+			hasil = append(hasil, item.GambaranUmum)
+		}
+	}
+
+	if len(hasil) == 0 {
+		return "-"
+	}
+
+	return strings.Join(hasil, "\n\n")
+}
+
+func getPermasalahan(data []permasalahan.PermasalahanRekinResponse) string {
+	if len(data) == 0 {
+		return "-"
+	}
+
+	var hasil []string
+
+	for i, item := range data {
+		if len(data) > 1 {
+			hasil = append(hasil, fmt.Sprintf("%d. %s", i+1, item.Permasalahan))
+		} else if item.Permasalahan != "" {
+			hasil = append(hasil, item.Permasalahan)
+		}
+
+		if item.PenyebabInternal != "" {
+			hasil = append(hasil, "Penyebab Internal:\n"+item.PenyebabInternal)
+		}
+
+		if item.PenyebabEksternal != "" {
+			hasil = append(hasil, "Penyebab Eksternal:\n"+item.PenyebabEksternal)
+		}
+	}
+
+	return strings.Join(hasil, "\n\n")
+}
+
+func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context, pegawaiId string, rencanaKinerjaId string) ([]byte, error) {
+
+	dataRincian, err := service.RencanaKinerjaService.FindAllRincianKak(
+		ctx,
+		pegawaiId,
+		rencanaKinerjaId,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(dataRincian) == 0 {
+		return nil, fmt.Errorf("data rincian KAK tidak ditemukan")
+	}
+
+	rincian := dataRincian[0]
+    rk := rincian.RencanaKinerja
 
     pdf := fpdf.New("P", "mm", "A4", "")
 	pdf.SetMargins(15, 12, 15)
@@ -40,11 +165,13 @@ func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, erro
 	pdf.SetFont("Arial", "B", 12)
 	pdf.CellFormat(0, 7, "KERANGKA ACUAN KERJA/ TERM OF REFERENCE", "", 1, "C", false, 0, "")
 	pdf.SetFont("Arial", "B", 10)
-	pdf.CellFormat(0, 6, "KELUARAN (OUTPUT) KEGIATAN TA 2023_perubahan", "", 1, "C", false, 0, "")
+	// pdf.CellFormat(0, 6, "KELUARAN (OUTPUT) KEGIATAN TA 2023_perubahan", "", 1, "C", false, 0, "")
+	judul := fmt.Sprintf("KELUARAN (OUTPUT) KEGIATAN TA %s_perubahan", rk.Tahun)
+	pdf.CellFormat(0, 6, judul, "", 1, "C", false, 0, "")
 	pdf.Ln(8)
 
 	identity := [][2]string{
-		{"Perangkat Daerah", "Badan Perencanaan, Penelitian dan Pengembangan Daerah"},
+		{"Perangkat Daerah", rk.KodeOpd.NamaOpd},
 		{"Program", "PROGRAM PENUNJANG URUSAN PEMERINTAHAN DAERAH KABUPATEN/KOTA"},
 		{"Indikator Kinerja Program", "Nilai SAKIP"},
 		{"Target", "80,01"},
@@ -53,10 +180,10 @@ func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, erro
 		{"Indikator Kinerja Kegiatan (Output)", "Nilai Indeks Reformasi Birokrasi Perangkat Daerah"},
 		{"Target", "100"},
 		{"Satuan", "prosentase"},
-		{"Sub Kegiatan", "Evaluasi Kinerja Perangkat Daerah"},
-		{"Indikator Kinerja Sub Kegiatan (Output)", "jumlah dokumen evaluasi perangkat daerah"},
-		{"Target", "2"},
-		{"Satuan", "Dokumen"},
+		{"Sub Kegiatan", getNamaSubKegiatan(rincian.SubKegiatan)},
+		{"Indikator Kinerja Sub Kegiatan (Output)", getNamaIndikator(rk.Indikator)},
+		{"Target", getTargetIndikator(rk.Indikator)},
+		{"Satuan", getSatuanIndikator(rk.Indikator)},
 		{"Jumlah Sasaran/Rencana Kinerja", "2"},
 		{"Pagu Anggaran", "Rp. 108,944,000.0"},
 	}
@@ -65,33 +192,88 @@ func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, erro
 	}
 	pdf.Ln(5)
 
-	sectionTitle(pdf, "1.", "Tersusunnya dokumen Laporan Kinerja Perangkat Daerah")
-	kakLabelValue(pdf, "Indikator Kinerja (Output)", "Jumlah dokumen", 5, 9)
-	kakLabelValue(pdf, "Target", "2", 5, 9)
-	kakLabelValue(pdf, "Satuan", "dokumen", 5, 9)
-	kakLabelValue(pdf, "a. Dasar Hukum", "Peraturan Menteri Dalam Negeri Nomor 86 Tahun 2017", 5, 9)
-	kakLabelValue(pdf, "b. Gambaran Umum", "Penyusunan dokumen laporan kinerja disusun setiap akhir tahun. Dokumen tersebut terdiri dari data dan informasi kinerja mulai dari capaian kinerja tujuan, sasaran, program, kegiatan, sub kegiatan beserta pagu anggaran. Dokumen tersebut adalah LKj dan LKPj.", 5, 9)
+	sectionTitle(pdf, "1.", rk.NamaRencanaKinerja)
+	kakLabelValue(pdf, "Indikator Kinerja (Output)", getNamaIndikator(rk.Indikator), 5, 9)
+	kakLabelValue(pdf, "Target", getTargetIndikator(rk.Indikator), 5, 9)
+	kakLabelValue(pdf, "Satuan", getSatuanIndikator(rk.Indikator), 5, 9)
+	kakLabelValue(pdf, "a. Dasar Hukum", getDasarHukum(rincian.DasarHukum), 5, 9)
+	kakLabelValue(pdf, "b. Gambaran Umum", getGambaranUmum(rincian.GambaranUmum), 5, 9)
 	kakLabelValue(pdf, "c. Penerima Manfaat", "BAPPPEDA", 5, 9)
 	kakLabelValue(pdf, "d. Data Terpilah", "jumlah ASN 29 orang", 5, 9)
-	kakLabelValue(pdf, "e. Permasalahan", "pengumpulan data kinerja memerlukan waktu yang cepat, sedangkan pemroduksi data yaitu pejabat banyak pekerjaan, sehingga sering terjadi keterlambatan pengumpulan data\n\nPenyebab\n\n1. Internal\n\njumlah ASN yang semakin berkurang\n\n2. External\n\npermintaan data yang akurat dan cepat", 5, 9)
+	kakLabelValue(pdf, "e. Permasalahan", getPermasalahan(rincian.Permasalahan), 5, 9)
 	kakLabelValue(pdf, "f. Resiko", "data capaian kinerja tidak tersedia tepat waktu", 5, 9)
 
 	// ---------------- HALAMAN 2 ----------------
-	// pdf.AddPage()
 	sectionTitle(pdf, "g.", "Rencana Aksi dan Anggaran")
-	drawActionTable(pdf, []actionRow{
-		{"Rapat Koordinasi Internal", [12]string{"-", "-", "-", "-", "-", "-", "-", "-", "-", "10", "-", "-"}, "10", "Rp. 3,680,000.0", "-"},
-		{"Pengumpulan data kinerja", [12]string{"-", "-", "-", "-", "-", "-", "-", "-", "-", "10", "10", "-"}, "20", "Rp. 0", "-"},
-		{"verifikasi data kinerja", [12]string{"-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "10", "-"}, "10", "Rp. 2,600,000.0", "-"},
-		{"pnyusunan pelaporan data capaian kinerja", [12]string{"-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "60"}, "60", "Rp. 0", "-"},
-	}, "Total sasaran ini adalah 3 bulan", "100", "Rp. 6,280,000.0")
+
+	var actionRows []actionRow
+
+	for _, item := range rincian.RencanaAksi.RencanaAksi {
+		var months [12]string
+
+		// Default seluruh bulan "-"
+		for i := range months {
+			months[i] = "-"
+		}
+
+		// Isi bobot berdasarkan bulan dari API
+		for _, pelaksanaan := range item.PelaksanaanRencanaAksi {
+			bulanIndex := pelaksanaan.Bulan - 1
+
+			if bulanIndex >= 0 && bulanIndex < 12 {
+				if pelaksanaan.Bobot > 0 {
+					months[bulanIndex] = strconv.Itoa(pelaksanaan.Bobot)
+				}
+			}
+		}
+
+		actionRows = append(actionRows, actionRow{
+			name:   item.NamaRencanaAksi,
+			months: months,
+			total:  strconv.Itoa(item.TotalBobotRencanaAksi),
+			budget: "-",
+			note:   "-",
+		})
+	}
+
+	drawActionTable(
+		pdf,
+		actionRows,
+		fmt.Sprintf("Total sasaran ini adalah %d bulan", rincian.RencanaAksi.WaktuDibutuhkan),
+		strconv.Itoa(rincian.RencanaAksi.TotalKeseluruhan),
+		"-",
+	)
 
 	pdf.Ln(5)
 	sectionTitle(pdf, "h.", "Usulan yang terakomodir")
-	drawProposalTable(pdf, []proposalRow{
-		{"1", "Mandatori", "Penyusunan dokumen laporan evaluasi Pembangunan Perangkat Daerah", "", "Permendagri Nomor 86 Tahun 2017"},
-		{"2", "Mandatori", "Penyusunan dokumen laporan evaluasi Pembangunan Perangkat Daerah", "", "Permendagri Nomor 86 Tahun 2017"},
-	})
+
+	var proposalRows []proposalRow
+
+	for i, item := range rincian.Usulan {
+		kind := item.JenisUsulan
+
+		// Ubah jenis usulan menjadi label yang lebih mudah dibaca
+		switch kind {
+		case "usulan_mandatori", "mandatori":
+			kind = "Mandatori"
+		case "musrebang":
+			kind = "Musrenbang"
+		case "pokok_pikiran":
+			kind = "Pokok Pikiran"
+		case "inisiatif":
+			kind = "Inisiatif"
+		}
+
+		proposalRows = append(proposalRows, proposalRow{
+			no:       strconv.Itoa(i + 1),
+			kind:     kind,
+			proposal: item.Usulan,
+			issue:    item.Uraian,
+			note:     item.PeraturanTerkait,
+		})
+	}
+
+	drawProposalTable(pdf, proposalRows)
 
 	pdf.Ln(8)
 	sectionTitle(pdf, "2.", "Penyusunan Dokumen Rancangan Aplikasi Manajemen Resiko")
@@ -164,7 +346,7 @@ func (service *PdfKakServiceImpl) CetakPDFKak(ctx context.Context) ([]byte, erro
 
 	var buffer bytes.Buffer
 
-    err := pdf.Output(&buffer)
+    err = pdf.Output(&buffer)
     if err != nil {
         return nil, err
     }

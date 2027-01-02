@@ -41,7 +41,10 @@ func NewPdfKakControllerImpl(pdfkakService service.PdfKakService) *PdfKakControl
 
 func (controller *PdfKakControllerImpl) CetakPDFKak(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
 
-	pdfBytes, err := controller.PdfKakService.CetakPDFKak(request.Context())
+	rencanaKinerjaId := params.ByName("rencanaKinerjaId")
+	pegawaiId := params.ByName("pegawaiId")
+
+	pdfBytes, err := controller.PdfKakService.CetakPDFKak(request.Context(), pegawaiId, rencanaKinerjaId)
 	if err != nil {
 		helper.WriteToResponseBody(writer, web.WebResponse{
 			Code:   http.StatusInternalServerError,
